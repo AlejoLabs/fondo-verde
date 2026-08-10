@@ -1,0 +1,93 @@
+{
+  "app_name": "Fondo Verde",
+  "theme": "Light",
+  "archetype": "1 (Organic & Earthy)",
+  "design_philosophy": "A trustworthy, grounded, and human-centric financial dashboard. Rejecting the cold, sterile 'crypto/fintech' aesthetic in favor of organic warmth. Mobile-first design for everyday people and fund collectors to quickly log partial payments and check savings on the go. Focus on soft contrast, generous typography, and card-based modular insights.",
+  "colors": {
+    "background": "#F9F8F6",
+    "surface": "#FFFFFF",
+    "primary": "#1E3B2D",
+    "primary_hover": "#2A4F3E",
+    "secondary": "#C26B51",
+    "secondary_hover": "#D8795D",
+    "text_main": "#1C2420",
+    "text_muted": "#6B7A72",
+    "border": "#E5E3DB",
+    "success_bg": "#EDF2EE",
+    "success_text": "#2C5C38",
+    "warning_bg": "#FFF4E5",
+    "warning_text": "#8C501C",
+    "error_bg": "#FBEAE9",
+    "error_text": "#9C3838"
+  },
+  "typography": {
+    "heading_font": "Cabinet Grotesk",
+    "body_font": "Manrope",
+    "heading_weights": [500, 700, 800],
+    "body_weights": [400, 500, 600],
+    "scales": {
+      "h1": "text-4xl md:text-5xl tracking-tight font-extrabold text-[#1E3B2D]",
+      "h2": "text-2xl md:text-3xl tracking-tight font-bold text-[#1C2420]",
+      "h3": "text-xl font-bold text-[#1C2420]",
+      "body": "text-base font-medium leading-relaxed text-[#1C2420]",
+      "body_sm": "text-sm font-medium text-[#6B7A72]",
+      "overline": "text-xs font-bold uppercase tracking-[0.15em] text-[#6B7A72]"
+    }
+  },
+  "layout_and_spacing": {
+    "grid_system": "The 'Control Room' Bento grid (Contextualized for mobile). 1 column on mobile, transitioning to 2 or 3 columns on tablet/desktop.",
+    "spacing_scale": "Generous. p-4 to p-6 for mobile containers; p-8 to p-12 for desktop sections. Gap-4 for dense lists, gap-6 for card grids.",
+    "radius": "Rounded-2xl (16px) for main cards, rounded-xl (12px) for buttons/inputs, for a tactile, friendly feel.",
+    "shadows": "Ambient only. No harsh dropshadows. Default cards have no shadow, just 1px border. Hover states use 'shadow-[0_8px_30px_rgba(28,36,32,0.06)]'."
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-[#1E3B2D] text-white hover:bg-[#2A4F3E] rounded-xl px-6 py-3 font-bold transition-all active:scale-[0.98]",
+      "secondary": "bg-[#F9F8F6] text-[#1E3B2D] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold transition-all active:scale-[0.98]",
+      "danger": "bg-[#C26B51] text-white hover:bg-[#D8795D] rounded-xl px-6 py-3 font-bold"
+    },
+    "cards": "bg-white border border-[#E5E3DB] rounded-2xl p-5 md:p-6",
+    "inputs": "bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all",
+    "tables_lists": "On mobile, strictly avoid <table>. Use vertical flex-lists (transactions feed grouped by date). On desktop, tables can be used but with border-b only, no vertical borders."
+  },
+  "views_and_features": {
+    "login_screen": {
+      "layout": "Split layout on desktop (Left: abstract image, Right: form). On mobile, background image with a glassmorphism/solid card layered on top.",
+      "admin_toggle": "Tabs to switch between 'Participante' (Cedula only) and 'Administrador/Encargado' (Email + Password)."
+    },
+    "participant_dashboard": {
+      "hero_metric": "Massive typography showing 'Ahorro Actual' (Current Savings) with a progress bar underneath showing goal to 'Ganancia a final de año' (+12%).",
+      "history": "Clean vertical list of weekly payments. Use visual indicators (green check, gray clock) for paid vs pending."
+    },
+    "admin_dashboard": {
+      "top_kpis": "Total Fondo (Total collected), Total a Entregar (Expected payout with 12%).",
+      "quick_actions": "Prominent floating or top-row buttons: 'Registrar Pago', 'Nuevo Participante'.",
+      "collector_tagging": "Every payment list item must display a small avatar/name badge of the 'Encargado' who collected it.",
+      "participant_list": "Searchable/filterable list with quick status: 'Al día' (Up to date) vs 'Atrasado' (Behind)."
+    }
+  },
+  "media": {
+    "images": [
+      {
+        "url": "https://static.prod-images.emergentagent.com/jobs/ef14ef3e-8a2f-4f4c-bc5c-2ffc78ea67ab/images/6c373b4c2ef24a88a5c9064ec3b3c987fa70d646e364bae16c571458c9b61903.png",
+        "category": "background",
+        "placement": "login_screen_background",
+        "description": "Subtle warm, organic abstract background in off-white and pale sage. Use this for the login page background or as a soft hero texture."
+      }
+    ],
+    "icons": {
+      "library": "lucide-react",
+      "style": "Stroke width 1.5, matching text color (or muted color for secondary info)."
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly output React code using JavaScript (.jsx or .js extensions). DO NOT use TypeScript (.tsx).",
+    "Install and use 'lucide-react' for all icons.",
+    "Do NOT use 'Inter', 'Roboto', or 'Open Sans'. Setup 'Cabinet Grotesk' for headings and 'Manrope' for body fonts via Google Fonts or standard imports.",
+    "Implement Shadcn UI components but heavily override their default Vercel-like styles to match the 'Organic & Earthy' palette and rounded-2xl geometries.",
+    "Every interactive element (button, input, tab, list item) MUST have a 'data-testid' attribute (e.g., data-testid='login-submit-button').",
+    "For the admin views, prioritize mobile usage. Collectors will use their phones to log payments while walking around. Inputs must be large, lists must be easy to tap, no horizontal scrolling tables on mobile.",
+    "Use standard Tailwind CSS classes. Do not invent arbitrary hex codes outside of the provided color palette.",
+    "Use purely structural HTML/Tailwind for layouts, but rely on Shadcn for complex interactions (Dialogs for 'Edit Payment', Select for 'Choose Collector', Tabs for 'Login Type')."
+  ]
+}
