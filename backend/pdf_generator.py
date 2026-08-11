@@ -506,6 +506,7 @@ def participant_statement_pdf(participant, settings):
     payments = participant.get("payments", [])
     if payments:
         story.append(Paragraph(f"Pagos del Ciclo Actual ({len(payments)})", styles["h2"]))
+        cell_style = styles["cell"]
         d = [["Fecha", "Monto", "Semanas Cubiertas", "Recibido por"]]
         for pm in payments:
             semanas = pm.get("semanas_cubiertas", [])
@@ -515,11 +516,12 @@ def participant_statement_pdf(participant, settings):
                 sem_txt = ", ".join(map(str, semanas))
             else:
                 sem_txt = "-"
+            encargado_txt = (pm.get("encargado", {}).get("name") or "-") if isinstance(pm.get("encargado"), dict) else "-"
             d.append([
                 fmt_date(pm.get("fecha")),
                 fmt_cop(pm.get("monto", 0)),
-                sem_txt,
-                (pm.get("encargado", {}).get("name") or "-")[:24] if isinstance(pm.get("encargado"), dict) else "-",
+                Paragraph(sem_txt, cell_style),
+                Paragraph(encargado_txt, cell_style),
             ])
         table = Table(d, colWidths=[3 * cm, 3 * cm, 5 * cm, 6 * cm], repeatRows=1)
         style = _base_table_style()
