@@ -974,7 +974,8 @@ async def get_atrasados(
 
         atrasados.append({
             "_id": pid,
-            "cedula": p["cedula"],
+            "cedula": p.get("cedula"),
+            "codigo": p.get("codigo"),
             "nombre": p["nombre"],
             "telefono": p.get("telefono"),
             "cuota_semanal": cuota,
@@ -1147,7 +1148,7 @@ async def get_monthly_report(
         pagos_detalle.append({
             "fecha": pm.get("fecha").isoformat() if pm.get("fecha") else "",
             "participante": participant["nombre"] if participant else "Eliminado",
-            "cedula": participant["cedula"] if participant else "-",
+            "cedula": participant.get("cedula", "-") if participant else "-",
             "monto": pm.get("monto", 0),
             "encargado": enc_name
         })
