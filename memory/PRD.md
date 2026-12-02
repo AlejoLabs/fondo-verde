@@ -43,7 +43,7 @@ Sistema de gestión de fondo de ahorro semanal donde:
 - ✅ **Setting `fecha_inicio_ciclo`** (configurable en modal de Configuración, formato YYYY-MM-DD)
 
 ## Credenciales por Defecto
-- Admin: `admin@fondoverde.com` / `admin123`
+- Admin: se crea con las variables de entorno ADMIN_EMAIL y ADMIN_PASSWORD (no hay contraseña por defecto).
 
 ## Backlog / Próximas Mejoras
 ### P1

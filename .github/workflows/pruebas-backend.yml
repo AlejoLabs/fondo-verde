@@ -1,0 +1,71 @@
+# Pruebas del backend contra una MongoDB temporal (nunca la real).
+name: Pruebas backend
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+    env:
+      MONGO_URL: mongodb://localhost:27017
+      DB_NAME: fondo_prueba
+      ADMIN_EMAIL: admin@prueba.com
+      FRONTEND_URL: http://localhost:3000
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt requests
+
+      - name: Preparar base de pruebas
+        run: python tests/test_arreglos_criticos.py preparar
+
+      - name: Fase 1 - servidor con contraseña inicial
+        env:
+          JWT_SECRET: secreto-de-pruebas-largo
+          ADMIN_PASSWORD: ClaveInicial123
+        run: |
+          uvicorn server:app --port 8000 > ../server1.log 2>&1 &
+          for i in $(seq 1 30); do curl -s localhost:8000/api/auth/me >/dev/null && break; sleep 1; done
+          python tests/test_arreglos_criticos.py fase1
+          kill %1
+
+      - name: Fase 2 - reinicio no pisa la contraseña
+        env:
+          JWT_SECRET: secreto-de-pruebas-largo
+          ADMIN_PASSWORD: ClaveInicial123
+        run: |
+          uvicorn server:app --port 8000 > ../server2.log 2>&1 &
+          for i in $(seq 1 30); do curl -s localhost:8000/api/auth/me >/dev/null && break; sleep 1; done
+          python tests/test_arreglos_criticos.py fase2
+          kill %1
+
+      - name: Fase 3 - sin JWT_SECRET y con admin123
+        env:
+          ADMIN_PASSWORD: admin123
+        run: |
+          ADMIN_EMAIL=otro@prueba.com uvicorn server:app --port 8000 > ../server3.log 2>&1 &
+          for i in $(seq 1 30); do curl -s localhost:8000/api/auth/me >/dev/null && break; sleep 1; done
+          python tests/test_arreglos_criticos.py fase3
+          kill %1
+
+      - name: Logs del servidor
+        if: always()
+        working-directory: .
+        run: tail -n 40 server*.log || true

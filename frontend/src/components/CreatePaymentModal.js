@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { X } from 'lucide-react';
-import { formatCOP } from '../utils/format';
+import { formatCOP, toInputDate } from '../utils/format';
 import { useAuth } from '../contexts/AuthContext';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
   const { user } = useAuth();
-  const today = new Date().toISOString().split('T')[0];
+  const today = toInputDate();
   const [formData, setFormData] = useState({
     participante_id: '',
     monto: '',

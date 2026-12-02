@@ -40,8 +40,36 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 JWT_ALGORITHM = "HS256"
 
+# Si JWT_SECRET no está configurado, NO se usa una clave fija conocida (cualquiera
+# podría falsificar sesiones de admin). Se genera una clave aleatoria en memoria:
+# es segura, pero las sesiones se cierran cada vez que el servidor reinicia.
+_JWT_SECRET = os.environ.get("JWT_SECRET", "").strip()
+if not _JWT_SECRET:
+    _JWT_SECRET = secrets.token_urlsafe(48)
+    logging.getLogger(__name__).error(
+        "JWT_SECRET no está configurado: usando una clave temporal aleatoria. "
+        "Configúralo en las variables de entorno para que las sesiones no se cierren al reiniciar."
+    )
+
 def get_jwt_secret() -> str:
-    return os.environ.get("JWT_SECRET", "default-secret-key-change-in-production")
+    return _JWT_SECRET
+
+
+def parse_fecha(valor: str) -> datetime:
+    """Convierte la fecha enviada por el formulario en datetime UTC.
+
+    Una fecha sin hora ("2027-01-09") se guarda a las 12:00 UTC (7:00 a. m. en
+    Colombia), así se ve el mismo día en cualquier zona horaria. Antes se
+    guardaba a medianoche UTC y en Colombia se mostraba como el día anterior.
+    """
+    valor = valor.strip()
+    if len(valor) == 10:
+        d = datetime.strptime(valor, "%Y-%m-%d")
+        return datetime(d.year, d.month, d.day, 12, 0, tzinfo=timezone.utc)
+    fecha = datetime.fromisoformat(valor.replace('Z', '+00:00'))
+    if fecha.tzinfo is None:
+        fecha = fecha.replace(tzinfo=timezone.utc)
+    return fecha
 
 def hash_password(password: str) -> str:
     salt = bcrypt.gensalt()
@@ -216,7 +244,7 @@ async def participant_login(request: Request, payload: ParticipantLoginRequest):
     participant_id = str(participant["_id"])
     participant["_id"] = participant_id
     
-    payments = await db.payments.find({"participante_id": participant_id}).sort("fecha", 1).to_list(1000)
+    payments = await db.payments.find({"participante_id": participant_id}).sort("fecha", 1).to_list(None)
     for payment in payments:
         payment["_id"] = str(payment["_id"])
     
@@ -232,7 +260,7 @@ async def participant_login(request: Request, payload: ParticipantLoginRequest):
     participant["total_a_recibir"] = participant["total_pagado"] + participant["ganancia_final"]
     
     # Include cycle history (previous years received)
-    cycles = await db.delivery_cycles.find({"participante_id": participant_id}).sort("ciclo_numero", -1).to_list(100)
+    cycles = await db.delivery_cycles.find({"participante_id": participant_id}).sort("ciclo_numero", -1).to_list(None)
     for c in cycles:
         c["_id"] = str(c["_id"])
     participant["cycles"] = cycles
@@ -276,7 +304,7 @@ async def get_staff(current_user: dict = Depends(get_current_user)):
     if current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Solo administradores pueden ver staff")
     
-    staff_list = await db.users.find({"role": "staff"}, {"_id": 1, "email": 1, "name": 1, "role": 1, "created_at": 1}).to_list(1000)
+    staff_list = await db.users.find({"role": "staff"}, {"_id": 1, "email": 1, "name": 1, "role": 1, "created_at": 1}).to_list(None)
     for user in staff_list:
         user["_id"] = str(user["_id"])
     return staff_list
@@ -287,7 +315,7 @@ async def get_encargados(current_user: dict = Depends(get_current_user)):
     if current_user.get("role") not in ["admin", "staff"]:
         raise HTTPException(status_code=403, detail="No autorizado")
     
-    users = await db.users.find({}, {"_id": 1, "email": 1, "name": 1, "role": 1}).to_list(1000)
+    users = await db.users.find({}, {"_id": 1, "email": 1, "name": 1, "role": 1}).to_list(None)
     for user in users:
         user["_id"] = str(user["_id"])
     return users
@@ -379,7 +407,7 @@ async def get_participants(current_user: dict = Depends(get_current_user)):
     if current_user.get("role") not in ["admin", "staff"]:
         raise HTTPException(status_code=403, detail="No autorizado")
     
-    participants = await db.participants.find({}, {"_id": 1, "codigo": 1, "cedula": 1, "nombre": 1, "cuota_semanal": 1, "telefono": 1, "fecha_inicio": 1, "activo": 1, "entregado": 1}).to_list(1000)
+    participants = await db.participants.find({}, {"_id": 1, "codigo": 1, "cedula": 1, "nombre": 1, "cuota_semanal": 1, "telefono": 1, "fecha_inicio": 1, "activo": 1, "entregado": 1}).to_list(None)
     
     settings = await get_settings()
     rate = settings["interes_rate"]
@@ -387,7 +415,7 @@ async def get_participants(current_user: dict = Depends(get_current_user)):
     
     for participant in participants:
         participant["_id"] = str(participant["_id"])
-        payments = await db.payments.find({"participante_id": participant["_id"]}).to_list(1000)
+        payments = await db.payments.find({"participante_id": participant["_id"]}).to_list(None)
         participant["total_pagado"] = sum(p.get("monto", 0) for p in payments)
         participant["total_esperado"] = participant["cuota_semanal"] * semanas
         participant["ganancia_final"] = participant["total_pagado"] * rate
@@ -402,7 +430,7 @@ async def get_participant_detail(participant_id: str, current_user: dict = Depen
         raise HTTPException(status_code=404, detail="Participante no encontrado")
     
     participant["_id"] = str(participant["_id"])
-    payments = await db.payments.find({"participante_id": participant_id}).to_list(1000)
+    payments = await db.payments.find({"participante_id": participant_id}).to_list(None)
     
     for payment in payments:
         payment["_id"] = str(payment["_id"])
@@ -421,7 +449,7 @@ async def get_participant_detail(participant_id: str, current_user: dict = Depen
     participant["total_a_recibir"] = participant["total_pagado"] + participant["ganancia_final"]
     
     # Include cycle history
-    cycles = await db.delivery_cycles.find({"participante_id": participant_id}).sort("ciclo_numero", -1).to_list(100)
+    cycles = await db.delivery_cycles.find({"participante_id": participant_id}).sort("ciclo_numero", -1).to_list(None)
     for c in cycles:
         c["_id"] = str(c["_id"])
     participant["cycles"] = cycles
@@ -480,7 +508,7 @@ async def create_payment(request: CreatePaymentRequest, current_user: dict = Dep
     
     # Calculate weeks covered based on accumulated payments
     cuota = participant.get("cuota_semanal", 0)
-    previous_payments = await db.payments.find({"participante_id": request.participante_id}).to_list(1000)
+    previous_payments = await db.payments.find({"participante_id": request.participante_id}).to_list(None)
     total_anterior = sum(p.get("monto", 0) for p in previous_payments)
     total_nuevo = total_anterior + request.monto
     
@@ -500,11 +528,9 @@ async def create_payment(request: CreatePaymentRequest, current_user: dict = Dep
     fecha_pago = datetime.now(timezone.utc)
     if request.fecha:
         try:
-            fecha_pago = datetime.fromisoformat(request.fecha.replace('Z', '+00:00'))
-            if fecha_pago.tzinfo is None:
-                fecha_pago = fecha_pago.replace(tzinfo=timezone.utc)
+            fecha_pago = parse_fecha(request.fecha)
         except (ValueError, AttributeError):
-            pass
+            raise HTTPException(status_code=400, detail="Fecha del pago inválida")
     
     payment_doc = {
         "participante_id": request.participante_id,
@@ -528,7 +554,7 @@ async def create_payment(request: CreatePaymentRequest, current_user: dict = Dep
 
 @api_router.get("/admin/payments")
 async def get_all_payments(current_user: dict = Depends(get_current_user)):
-    payments = await db.payments.find({}).to_list(1000)
+    payments = await db.payments.find({}).to_list(None)
     
     for payment in payments:
         payment["_id"] = str(payment["_id"])
@@ -553,12 +579,9 @@ async def update_payment(payment_id: str, request: UpdatePaymentRequest, current
         update_data["monto"] = request.monto
     if request.fecha is not None:
         try:
-            fecha_pago = datetime.fromisoformat(request.fecha.replace('Z', '+00:00'))
-            if fecha_pago.tzinfo is None:
-                fecha_pago = fecha_pago.replace(tzinfo=timezone.utc)
-            update_data["fecha"] = fecha_pago
+            update_data["fecha"] = parse_fecha(request.fecha)
         except (ValueError, AttributeError):
-            pass
+            raise HTTPException(status_code=400, detail="Fecha del pago inválida")
     if request.nota is not None:
         update_data["nota"] = request.nota
     
@@ -571,7 +594,7 @@ async def update_payment(payment_id: str, request: UpdatePaymentRequest, current
     if request.monto is not None:
         participant = await db.participants.find_one({"_id": ObjectId(payment["participante_id"])})
         cuota = participant.get("cuota_semanal", 0) if participant else 0
-        all_payments = await db.payments.find({"participante_id": payment["participante_id"]}).sort("fecha", 1).to_list(1000)
+        all_payments = await db.payments.find({"participante_id": payment["participante_id"]}).sort("fecha", 1).to_list(None)
         
         accumulated = 0
         for p in all_payments:
@@ -609,7 +632,7 @@ async def delete_payment(payment_id: str, current_user: dict = Depends(get_curre
     # Recalculate semanas_cubiertas for remaining payments
     participant = await db.participants.find_one({"_id": ObjectId(participante_id)})
     cuota = participant.get("cuota_semanal", 0) if participant else 0
-    all_payments = await db.payments.find({"participante_id": participante_id}).sort("fecha", 1).to_list(1000)
+    all_payments = await db.payments.find({"participante_id": participante_id}).sort("fecha", 1).to_list(None)
     
     accumulated = 0
     for p in all_payments:
@@ -645,7 +668,7 @@ async def mark_delivered(request: MarkDeliveredRequest, current_user: dict = Dep
         raise HTTPException(status_code=404, detail="Participante no encontrado")
     
     # Get all current payments
-    payments = await db.payments.find({"participante_id": request.participante_id}).sort("fecha", 1).to_list(1000)
+    payments = await db.payments.find({"participante_id": request.participante_id}).sort("fecha", 1).to_list(None)
     
     # Snapshot of payments for the cycle history
     payments_snapshot = []
@@ -719,7 +742,7 @@ async def get_participant_cycles(participant_id: str, current_user: dict = Depen
     if current_user.get("role") not in ["admin", "staff"]:
         raise HTTPException(status_code=403, detail="No autorizado")
     
-    cycles = await db.delivery_cycles.find({"participante_id": participant_id}).sort("ciclo_numero", -1).to_list(100)
+    cycles = await db.delivery_cycles.find({"participante_id": participant_id}).sort("ciclo_numero", -1).to_list(None)
     for c in cycles:
         c["_id"] = str(c["_id"])
     return cycles
@@ -729,7 +752,7 @@ async def get_all_cycles(current_user: dict = Depends(get_current_user)):
     if current_user.get("role") not in ["admin", "staff"]:
         raise HTTPException(status_code=403, detail="No autorizado")
     
-    cycles = await db.delivery_cycles.find({}).sort("fecha_entrega", -1).to_list(500)
+    cycles = await db.delivery_cycles.find({}).sort("fecha_entrega", -1).to_list(None)
     for c in cycles:
         c["_id"] = str(c["_id"])
         participant = await db.participants.find_one({"_id": ObjectId(c["participante_id"])}, {"_id": 0, "nombre": 1, "cedula": 1})
@@ -745,7 +768,7 @@ async def get_stats(
     if current_user.get("role") not in ["admin", "staff"]:
         raise HTTPException(status_code=403, detail="No autorizado")
     
-    participants = await db.participants.find({}).to_list(1000)
+    participants = await db.participants.find({}).to_list(None)
     
     # Build payment filter
     payment_filter = {}
@@ -772,7 +795,7 @@ async def get_stats(
         if date_filter:
             payment_filter["fecha"] = date_filter
     
-    all_payments = await db.payments.find(payment_filter).to_list(1000)
+    all_payments = await db.payments.find(payment_filter).to_list(None)
     
     settings = await get_settings()
     rate = settings["interes_rate"]
@@ -804,7 +827,7 @@ async def participant_pdf_public(cedula: str):
     participant_id = str(participant["_id"])
     participant["_id"] = participant_id
     
-    payments = await db.payments.find({"participante_id": participant_id}).sort("fecha", 1).to_list(1000)
+    payments = await db.payments.find({"participante_id": participant_id}).sort("fecha", 1).to_list(None)
     for payment in payments:
         payment["_id"] = str(payment["_id"])
         # Add encargado info
@@ -824,7 +847,7 @@ async def participant_pdf_public(cedula: str):
     participant["ganancia_final"] = participant["total_pagado"] * rate
     participant["total_a_recibir"] = participant["total_pagado"] + participant["ganancia_final"]
     
-    cycles = await db.delivery_cycles.find({"participante_id": participant_id}).sort("ciclo_numero", -1).to_list(100)
+    cycles = await db.delivery_cycles.find({"participante_id": participant_id}).sort("ciclo_numero", -1).to_list(None)
     for c in cycles:
         c["_id"] = str(c["_id"])
     participant["cycles"] = cycles
@@ -927,7 +950,7 @@ async def get_atrasados(
     # Cap at total cycle length: once the cycle is over, no more "atrasados"
     weeks_elapsed_global = min(weeks_elapsed_global, semanas_total)
 
-    participants = await db.participants.find({}).to_list(1000)
+    participants = await db.participants.find({}).to_list(None)
     atrasados = []
 
     # If the cycle hasn't started yet, return empty
@@ -954,7 +977,7 @@ async def get_atrasados(
         if p.get("activo") is False:
             continue
 
-        payments = await db.payments.find({"participante_id": pid}).to_list(1000)
+        payments = await db.payments.find({"participante_id": pid}).to_list(None)
         total_pagado = sum(pm.get("monto", 0) for pm in payments)
         total_esperado_a_la_fecha = cuota * weeks_elapsed_global
         deuda = total_esperado_a_la_fecha - total_pagado
@@ -1020,11 +1043,11 @@ async def export_participants(current_user: dict = Depends(get_current_user)):
     rate = settings["interes_rate"]
     semanas = settings.get("semanas_ciclo", 52)
     
-    participants = await db.participants.find({}).to_list(1000)
+    participants = await db.participants.find({}).to_list(None)
     enriched = []
     for p in participants:
         pid = str(p["_id"])
-        payments = await db.payments.find({"participante_id": pid}).to_list(1000)
+        payments = await db.payments.find({"participante_id": pid}).to_list(None)
         total_pagado = sum(pm.get("monto", 0) for pm in payments)
         enriched.append({
             "cedula": p.get("cedula", ""),
@@ -1044,7 +1067,7 @@ async def export_payments(current_user: dict = Depends(get_current_user)):
     if current_user.get("role") not in ["admin", "staff"]:
         raise HTTPException(status_code=403, detail="No autorizado")
     
-    payments = await db.payments.find({}).sort("fecha", -1).to_list(10000)
+    payments = await db.payments.find({}).sort("fecha", -1).to_list(None)
     enriched = []
     for pm in payments:
         participant = await db.participants.find_one({"_id": ObjectId(pm["participante_id"])}, {"_id": 0, "nombre": 1, "cedula": 1}) if pm.get("participante_id") else None
@@ -1066,7 +1089,7 @@ async def export_cycles(current_user: dict = Depends(get_current_user)):
     if current_user.get("role") not in ["admin", "staff"]:
         raise HTTPException(status_code=403, detail="No autorizado")
     
-    cycles = await db.delivery_cycles.find({}).sort("fecha_entrega", -1).to_list(1000)
+    cycles = await db.delivery_cycles.find({}).sort("fecha_entrega", -1).to_list(None)
     enriched = []
     for c in cycles:
         participant = await db.participants.find_one({"_id": ObjectId(c["participante_id"])}, {"_id": 0, "nombre": 1, "cedula": 1}) if c.get("participante_id") else None
@@ -1130,7 +1153,7 @@ async def get_monthly_report(
     else:
         end = datetime(year, month + 1, 1, tzinfo=timezone.utc)
     
-    payments = await db.payments.find({"fecha": {"$gte": start, "$lt": end}}).sort("fecha", 1).to_list(10000)
+    payments = await db.payments.find({"fecha": {"$gte": start, "$lt": end}}).sort("fecha", 1).to_list(None)
     
     total_mes = 0
     pagos_detalle = []
@@ -1154,7 +1177,7 @@ async def get_monthly_report(
         })
     
     # Cycles delivered this month
-    cycles_mes = await db.delivery_cycles.find({"fecha_entrega": {"$gte": start, "$lt": end}}).to_list(100)
+    cycles_mes = await db.delivery_cycles.find({"fecha_entrega": {"$gte": start, "$lt": end}}).to_list(None)
     total_entregado_mes = sum(c.get("monto_entregado", 0) for c in cycles_mes)
     
     return {
@@ -1214,26 +1237,54 @@ async def startup_event():
         new_codigo = await get_next_participant_code()
         await db.participants.update_one({"_id": p["_id"]}, {"$set": {"codigo": new_codigo}})
     
-    admin_email = os.environ.get("ADMIN_EMAIL", "admin@fondoverde.com")
-    admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
-    
+    # Pagos antiguos guardados a medianoche UTC (se veían como el día anterior en
+    # Colombia): se pasan a las 12:00 UTC del mismo día. Es idempotente.
+    medianoche = {"$and": [
+        {"$eq": [{"$type": "$fecha"}, "date"]},
+        {"$eq": [{"$hour": "$fecha"}, 0]},
+        {"$eq": [{"$minute": "$fecha"}, 0]},
+        {"$eq": [{"$second": "$fecha"}, 0]},
+        {"$eq": [{"$millisecond": "$fecha"}, 0]},
+    ]}
+    res = await db.payments.update_many(
+        {"$expr": medianoche},
+        [{"$set": {"fecha": {"$add": ["$fecha", 12 * 60 * 60 * 1000]}}}]
+    )
+    if res.modified_count:
+        logger.info(f"Fechas de pago corregidas a mediodía UTC: {res.modified_count}")
+
+    # Usuario administrador.
+    # - Solo se CREA si no existe, y solo con una ADMIN_PASSWORD configurada (nunca
+    #   con una contraseña por defecto conocida).
+    # - Si ya existe, NO se le cambia la contraseña al reiniciar (antes se pisaba
+    #   la que el admin había cambiado desde la página). Para forzar el cambio
+    #   desde Render, poner ADMIN_RESET_PASSWORD=true, reiniciar y luego quitarla.
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@fondoverde.com").lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "")
+    contrasena_insegura = (not admin_password) or admin_password == "admin123" or len(admin_password) < 8
+
     existing_admin = await db.users.find_one({"email": admin_email})
     if existing_admin is None:
-        hashed = hash_password(admin_password)
-        await db.users.insert_one({
-            "email": admin_email,
-            "password_hash": hashed,
-            "name": "Administrador",
-            "role": "admin",
-            "created_at": datetime.now(timezone.utc)
-        })
-        logger.info(f"Admin user created: {admin_email}")
-    elif not verify_password(admin_password, existing_admin["password_hash"]):
-        await db.users.update_one(
-            {"email": admin_email},
-            {"$set": {"password_hash": hash_password(admin_password)}}
-        )
-        logger.info(f"Admin password updated")
+        if contrasena_insegura:
+            logger.error("No se creó el admin: configura ADMIN_PASSWORD (mínimo 8 caracteres, distinta de admin123).")
+        else:
+            await db.users.insert_one({
+                "email": admin_email,
+                "password_hash": hash_password(admin_password),
+                "name": "Administrador",
+                "role": "admin",
+                "created_at": datetime.now(timezone.utc)
+            })
+            logger.info(f"Admin user created: {admin_email}")
+    elif os.environ.get("ADMIN_RESET_PASSWORD", "").lower() == "true":
+        if contrasena_insegura:
+            logger.error("ADMIN_RESET_PASSWORD=true pero ADMIN_PASSWORD es insegura o falta: no se cambió.")
+        else:
+            await db.users.update_one(
+                {"email": admin_email},
+                {"$set": {"password_hash": hash_password(admin_password)}}
+            )
+            logger.warning("Contraseña del admin restablecida desde ADMIN_PASSWORD. Quita ADMIN_RESET_PASSWORD.")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

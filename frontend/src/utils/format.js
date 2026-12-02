@@ -25,3 +25,11 @@ export const formatDateShort = (dateStr) => {
   const d = new Date(dateStr);
   return d.toLocaleDateString('es-CO');
 };
+
+// Fecha local (hora del dispositivo, Colombia) en formato YYYY-MM-DD para <input type="date">.
+// No usar toISOString(): devuelve la fecha en UTC y después de las 7 p. m. da el día siguiente.
+export const toInputDate = (value) => {
+  const d = value ? new Date(value) : new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};

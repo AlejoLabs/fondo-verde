@@ -120,7 +120,7 @@ const Login = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
-                      placeholder="admin@fondoverde.com"
+                      placeholder="correo@ejemplo.com"
                     />
                   </div>
                   <div>

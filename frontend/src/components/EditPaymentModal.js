@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { X } from 'lucide-react';
-import { formatCOP } from '../utils/format';
+import { formatCOP, toInputDate } from '../utils/format';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
-  const fechaInicial = payment.fecha
-    ? new Date(payment.fecha).toISOString().split('T')[0]
-    : new Date().toISOString().split('T')[0];
+  const fechaInicial = toInputDate(payment.fecha);
 
   const [formData, setFormData] = useState({
     monto: payment.monto?.toString() || '',
