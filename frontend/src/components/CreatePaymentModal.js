@@ -41,6 +41,45 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants, participanteInic
   const totalPagado = selectedParticipant?.total_pagado || 0;
   const montoNum = parseFloat(formData.monto) || 0;
 
+  // Deuda según las semanas del ciclo que ya vencieron
+  const vencidas = selectedParticipant?.semanas_vencidas;
+  const hayCiclo = cuota > 0 && typeof vencidas === 'number';
+  const deudaHoy = hayCiclo ? cuota * vencidas - totalPagado : 0;
+  const resumenDeuda = (deuda) => {
+    if (deuda <= 0.5) {
+      const adelanto = Math.floor(-deuda / cuota);
+      return adelanto > 0
+        ? { tono: 'ok', texto: `Adelantado ${adelanto} semana${adelanto > 1 ? 's' : ''}` }
+        : { tono: 'ok', texto: 'Al día' };
+    }
+    const semanas = Math.floor(deuda / cuota);
+    const resto = deuda - semanas * cuota;
+    const sem = `${semanas} semana${semanas > 1 ? 's' : ''}`;
+    let texto;
+    if (semanas > 0 && resto > 0.5) texto = `Debe ${formatCOP(deuda)} · ${sem} y ${formatCOP(resto)}`;
+    else if (semanas > 0) texto = `Debe ${sem} · ${formatCOP(deuda)}`;
+    else texto = `Debe ${formatCOP(resto)} · parte de 1 semana`;
+    return { tono: semanas >= 2 ? 'mal' : 'aviso', texto };
+  };
+  const hoy = hayCiclo ? resumenDeuda(deudaHoy) : null;
+  const luego = hayCiclo && montoNum > 0 ? resumenDeuda(deudaHoy - montoNum) : null;
+  const estiloTono = {
+    ok: 'bg-[#E9EEF6] text-[#24508A] border-[#24508A]/30',
+    aviso: 'bg-[#FBF3E0] text-[#8A6A1F] border-[#8A6A1F]/30',
+    mal: 'bg-[#FBEAE9] text-[#9C3838] border-[#9C3838]/30',
+  };
+
+  // Tira de semanas: pagadas, las que cubre este pago y las que debe
+  const semPagadas = cuota > 0 ? Math.floor(totalPagado / cuota) : 0;
+  const semConPago = cuota > 0 ? Math.floor((totalPagado + montoNum) / cuota) : 0;
+  const cuadros = hayCiclo ? Math.min(Math.max(vencidas, semConPago, 1), 60) : 0;
+  const claseCuadro = (n) => {
+    if (n <= semPagadas) return 'bg-[#13294B] border-[#13294B]';
+    if (n <= semConPago) return 'bg-[#C9A54A] border-[#C9A54A]';
+    if (n <= vencidas) return 'bg-white border-[#9C3838]';
+    return 'bg-white border-[#E5E3DB]';
+  };
+
   let weeksPreview = null;
   if (cuota > 0 && montoNum > 0) {
     const semAntes = Math.floor(totalPagado / cuota);
@@ -126,9 +165,53 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants, participanteInic
           </div>
 
           {selectedParticipant && (
-            <div className="bg-[#F9F8F6] border border-[#E5E3DB] rounded-xl p-3 text-sm">
-              <p className="text-[#5B6B84]">Cuota semanal: <span className="font-bold text-[#16213A]">{formatCOP(cuota)}</span></p>
-              <p className="text-[#5B6B84]">Total acumulado: <span className="font-bold text-[#16213A]">{formatCOP(totalPagado)}</span></p>
+            <div data-testid="resumen-participante" className="bg-[#F9F8F6] border border-[#E5E3DB] rounded-xl p-3 text-sm">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <p className="text-xs text-[#5B6B84]">Cuota semanal</p>
+                  <p className="font-bold text-[#16213A]">{formatCOP(cuota)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-[#5B6B84]">Total acumulado</p>
+                  <p className="font-bold text-[#16213A]">{formatCOP(totalPagado)}</p>
+                </div>
+              </div>
+
+              {hayCiclo && (
+                <>
+                  <div className="mt-3 pt-3 border-t border-[#E5E3DB]">
+                    <p className="text-xs text-[#5B6B84] mb-1.5">
+                      Semanas vencidas: <span className="font-bold text-[#16213A]">{vencidas}</span>
+                      {' · '}pagadas: <span className="font-bold text-[#16213A]">{semPagadas}</span>
+                    </p>
+                    <div className="flex flex-wrap gap-[3px]" aria-hidden="true">
+                      {Array.from({ length: cuadros }, (_, i) => (
+                        <span key={i} title={`Semana ${i + 1}`} className={`w-[11px] h-[11px] rounded-[2px] border ${claseCuadro(i + 1)}`} />
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-[#5B6B84]">
+                      <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-[2px] bg-[#13294B]" />Pagada</span>
+                      {montoNum > 0 && semConPago > semPagadas && (
+                        <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-[2px] bg-[#C9A54A]" />Este pago</span>
+                      )}
+                      <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-[2px] bg-white border border-[#9C3838]" />Debe</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#5B6B84]">Hoy</span>
+                      <span data-testid="deuda-actual" className={`text-xs font-bold border rounded-full px-2.5 py-1 ${estiloTono[hoy.tono]}`}>{hoy.texto}</span>
+                    </div>
+                    {luego && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#5B6B84]">Con este pago</span>
+                        <span data-testid="deuda-despues" className={`text-xs font-bold border rounded-full px-2.5 py-1 ${estiloTono[luego.tono]}`}>{luego.texto}</span>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           )}
 

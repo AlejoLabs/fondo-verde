@@ -535,6 +535,7 @@ async def get_participants(current_user: dict = Depends(get_current_user), inclu
         participant["_id"] = str(participant["_id"])
         completar_resumen(participant, totales.get(participant["_id"], 0), settings)
         participant["semanas_atrasado"] = semanas_atrasado(participant, participant["total_pagado"], vencidas)
+        participant["semanas_vencidas"] = vencidas
 
     return participants
 
@@ -558,7 +559,8 @@ async def get_participant_detail(participant_id: str, current_user: dict = Depen
     settings = await get_settings()
     participant["payments"] = payments
     completar_resumen(participant, sum(p.get("monto", 0) for p in payments), settings)
-    participant["semanas_atrasado"] = semanas_atrasado(participant, participant["total_pagado"], semanas_transcurridas(settings))
+    participant["semanas_vencidas"] = semanas_transcurridas(settings)
+    participant["semanas_atrasado"] = semanas_atrasado(participant, participant["total_pagado"], participant["semanas_vencidas"])
     participant["semanas_congelar"] = settings.get("semanas_congelar", 4)
     participant["tasa_congelado"] = settings.get("tasa_congelado", 0.03)
     participant["tasa_normal"] = settings["interes_rate"]

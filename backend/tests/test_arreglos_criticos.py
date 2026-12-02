@@ -155,6 +155,7 @@ def reglas_2027(h):
        f"Beto (10 semanas sin pagar) sale como 'para congelar' ({fila and fila['semanas_atrasado']} sem)")
     lista = {p["_id"]: p for p in get("/admin/participants").json()}
     ok(lista[beto]["semanas_atrasado"] == 10, f"la lista muestra las semanas de atraso ({lista[beto]['semanas_atrasado']})")
+    ok(lista[beto]["semanas_vencidas"] == 10, "la lista trae las semanas vencidas del ciclo (para la deuda al pagar)")
     ok(pagar(beto).status_code == 200, "muy atrasado pero sin congelar: puede seguir pagando (congelar no es automático)")
 
     # Congelar: no recibe pagos y gana 3%
