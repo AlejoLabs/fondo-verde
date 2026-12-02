@@ -412,7 +412,7 @@ const AdminDashboard = () => {
                           {isUpToDate
                             ? 'Al día'
                             : semanasAtraso >= semanasCongelar
-                            ? `Para congelar · ${semanasAtraso} sem`
+                            ? `Muy atrasado · ${semanasAtraso} sem`
                             : `Atrasado · ${semanasAtraso} sem`}
                         </span>
                       )}

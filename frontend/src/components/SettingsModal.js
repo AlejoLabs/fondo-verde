@@ -117,11 +117,11 @@ const SettingsModal = ({ onClose }) => {
                 <input data-testid="input-tasa-congelado" type="number" step="0.01" min="0" max="100" required value={tasaCongelado} onChange={(e) => setTasaCongelado(e.target.value)} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B]" />
               </div>
               <div>
-                <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Semanas para congelar</label>
+                <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Avisar desde (semanas)</label>
                 <input data-testid="input-semanas-congelar" type="number" min="1" max="52" required value={semanasCongelar} onChange={(e) => setSemanasCongelar(e.target.value)} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B]" />
               </div>
             </div>
-            <p className="text-xs text-[#5B6B84] -mt-2">Reglamento: quien deje de pagar 4 semanas queda congelado y gana el 3%.</p>
+            <p className="text-xs text-[#5B6B84] -mt-2">Desde esas semanas de atraso el sistema te avisa que puedes congelarlo (gana el 3%). Congelar no es automático: lo decides tú.</p>
             {error && <div className="bg-[#FBEAE9] border border-[#9C3838] text-[#9C3838] rounded-xl px-4 py-3 text-sm">{error}</div>}
             {success && <div className="bg-[#E9EEF6] border border-[#24508A] text-[#24508A] rounded-xl px-4 py-3 text-sm">{success}</div>}
             <div className="flex gap-3">

@@ -155,6 +155,7 @@ def reglas_2027(h):
        f"Beto (10 semanas sin pagar) sale como 'para congelar' ({fila and fila['semanas_atrasado']} sem)")
     lista = {p["_id"]: p for p in get("/admin/participants").json()}
     ok(lista[beto]["semanas_atrasado"] == 10, f"la lista muestra las semanas de atraso ({lista[beto]['semanas_atrasado']})")
+    ok(pagar(beto).status_code == 200, "muy atrasado pero sin congelar: puede seguir pagando (congelar no es automático)")
 
     # Congelar: no recibe pagos y gana 3%
     carla = nuevo("Carla", "2003")
@@ -197,7 +198,6 @@ def reglas_2027(h):
     ok(get("/admin/stats").json()["participantes_congelados"] == 1, "estadísticas cuentan los congelados")
 
     # Archivar en vez de borrar
-    pagar(beto)
     antes = get("/admin/stats").json()
     r = requests.delete(f"{API}/admin/participants/{beto}", headers=h, timeout=30)
     ok(r.status_code == 200 and db.participants.find_one({"_id": ObjectId(beto)}) is not None,

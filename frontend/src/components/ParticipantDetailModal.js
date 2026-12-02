@@ -199,8 +199,9 @@ const ParticipantDetailModal = ({ participantId, onClose, onUpdate }) => {
           <div data-testid="aviso-congelar" className="bg-[#FBF3E0] border border-[#8A6A1F]/40 rounded-xl px-4 py-3 mb-4 flex flex-col md:flex-row md:items-center gap-3">
             <AlertTriangle className="w-5 h-5 text-[#8A6A1F] shrink-0" />
             <p className="text-sm text-[#16213A] flex-1">
-              Lleva <strong>{participant.semanas_atrasado} semanas</strong> sin completar sus pagos. Según el reglamento,
-              debe quedar <strong>congelado</strong> (ya no paga y gana el {formatPct(participant.tasa_congelado ?? 0.03)}).
+              Lleva <strong>{participant.semanas_atrasado} semanas</strong> sin completar sus pagos. Si lo decides, puedes
+              <strong> congelarlo</strong> (ya no paga y gana el {formatPct(participant.tasa_congelado ?? 0.03)}).
+              Mientras no lo congeles, puede seguir pagando normalmente.
             </p>
             {esAdmin && (
               <button

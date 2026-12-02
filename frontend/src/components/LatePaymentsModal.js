@@ -8,7 +8,7 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const SEVERIDAD_STYLES = {
   leve: { bg: 'bg-[#FBF3E0]', text: 'text-[#8A6A1F]', label: 'Leve' },
   moderado: { bg: 'bg-[#FBEAE9]', text: 'text-[#9C3838]', label: 'Moderado' },
-  grave: { bg: 'bg-[#9C3838]', text: 'text-white', label: 'Para congelar' }
+  grave: { bg: 'bg-[#9C3838]', text: 'text-white', label: 'Muy atrasado' }
 };
 
 const LatePaymentsModal = ({ onClose }) => {
@@ -61,7 +61,7 @@ const LatePaymentsModal = ({ onClose }) => {
               <option value={1}>1 semana (sensible)</option>
               <option value={2}>2 semanas</option>
               <option value={3}>3 semanas</option>
-              <option value={4}>4 semanas (para congelar)</option>
+              <option value={4}>4 semanas o más</option>
               <option value={6}>6 semanas</option>
               <option value={8}>8 semanas</option>
             </select>
@@ -78,7 +78,7 @@ const LatePaymentsModal = ({ onClose }) => {
             <div className="mt-2 p-3 bg-white border border-[#E5E3DB] rounded-lg text-xs text-[#5B6B84] leading-relaxed">
               <p className="mb-1"><strong>Fórmula:</strong> Semanas transcurridas desde la <strong>fecha de inicio del ciclo</strong> (configurable en Ajustes) × cuota semanal = lo que debería haber pagado.</p>
               <p className="mb-1"><strong>Deuda</strong> = esperado − pagado. Se considera atrasado si la deuda es ≥ {minSemanas} cuota{minSemanas > 1 ? 's' : ''} completa{minSemanas > 1 ? 's' : ''}.</p>
-              <p className="mb-1"><strong>Severidad:</strong> Leve (1 sem), Moderado (2-3), Para congelar ({data?.semanas_congelar || 4}+). Según el reglamento, quien llega a {data?.semanas_congelar || 4} semanas queda congelado: el administrador lo congela desde el detalle del participante.</p>
+              <p className="mb-1"><strong>Severidad:</strong> Leve (1 sem), Moderado (2-3), Muy atrasado ({data?.semanas_congelar || 4}+). Desde {data?.semanas_congelar || 4} semanas el reglamento permite congelarlo, pero no es automático: solo queda congelado si tú lo congelas desde el detalle del participante. Mientras tanto puede seguir pagando.</p>
               <p className="mb-1">Los congelados, los que retiraron antes y los archivados no aparecen en esta lista.</p>
               {data?.fecha_inicio_ciclo && (
                 <p className="mb-1"><strong>Ciclo inicia:</strong> {data.fecha_inicio_ciclo} · Semana actual: {data.semanas_transcurridas}</p>
@@ -115,7 +115,7 @@ const LatePaymentsModal = ({ onClose }) => {
                 <p className="text-2xl font-extrabold text-[#8A6A1F]">{data.por_severidad?.leve || 0}</p>
               </div>
               <div className="bg-[#9C3838] rounded-xl p-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-white mb-1">Para congelar</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-white mb-1">Muy atrasados</p>
                 <p className="text-2xl font-extrabold text-white">{data.por_severidad?.grave || 0}</p>
               </div>
             </div>
