@@ -9,6 +9,8 @@ const SettingsModal = ({ onClose }) => {
   const [interesRate, setInteresRate] = useState('');
   const [semanasCiclo, setSemanasCiclo] = useState('');
   const [fechaInicioCiclo, setFechaInicioCiclo] = useState('');
+  const [tasaCongelado, setTasaCongelado] = useState('');
+  const [semanasCongelar, setSemanasCongelar] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,7 +20,9 @@ const SettingsModal = ({ onClose }) => {
       const { data } = await axios.get(`${API}/admin/settings`);
       setSettings(data);
       setInteresRate((data.interes_rate * 100).toString());
-      setSemanasCiclo(data.semanas_ciclo?.toString() || '52');
+      setSemanasCiclo(data.semanas_ciclo?.toString() || '45');
+      setTasaCongelado(((data.tasa_congelado ?? 0.03) * 100).toString());
+      setSemanasCongelar((data.semanas_congelar ?? 4).toString());
       setFechaInicioCiclo(data.fecha_inicio_ciclo || `${new Date().getFullYear()}-01-01`);
     } catch (err) {
       setError('Error al cargar configuración');
@@ -43,6 +47,16 @@ const SettingsModal = ({ onClose }) => {
       setError('Las semanas deben estar entre 1 y 104');
       return;
     }
+    const rateCongelado = parseFloat(tasaCongelado) / 100;
+    if (isNaN(rateCongelado) || rateCongelado < 0 || rateCongelado > 1) {
+      setError('La ganancia de los congelados debe estar entre 0% y 100%');
+      return;
+    }
+    const semCongelar = parseInt(semanasCongelar);
+    if (isNaN(semCongelar) || semCongelar < 1 || semCongelar > 52) {
+      setError('Las semanas para congelar deben estar entre 1 y 52');
+      return;
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaInicioCiclo)) {
       setError('Fecha inválida. Usa el selector.');
       return;
@@ -53,6 +67,8 @@ const SettingsModal = ({ onClose }) => {
         interes_rate: rate,
         semanas_ciclo: semanas,
         fecha_inicio_ciclo: fechaInicioCiclo,
+        tasa_congelado: rateCongelado,
+        semanas_congelar: semCongelar,
       });
       setSuccess('Configuración actualizada exitosamente');
       setTimeout(() => onClose(), 1500);
@@ -68,38 +84,49 @@ const SettingsModal = ({ onClose }) => {
       <div className="bg-white border border-[#E5E3DB] rounded-2xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()} style={{ fontFamily: 'Manrope, sans-serif' }}>
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-2">
-            <SettingsIcon className="w-6 h-6 text-[#1E3B2D]" />
-            <h2 className="text-2xl font-bold text-[#1E3B2D]" style={{ fontFamily: 'Cabinet Grotesk, sans-serif' }}>Configuración</h2>
+            <SettingsIcon className="w-6 h-6 text-[#13294B]" />
+            <h2 className="text-2xl font-bold text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>Configuración</h2>
           </div>
-          <button data-testid="close-settings" onClick={onClose} className="text-[#6B7A72] hover:text-[#1C2420]">
+          <button data-testid="close-settings" onClick={onClose} className="text-[#5B6B84] hover:text-[#16213A]">
             <X className="w-6 h-6" />
           </button>
         </div>
 
         {!settings ? (
-          <p className="text-center text-[#6B7A72] py-8">Cargando...</p>
+          <p className="text-center text-[#5B6B84] py-8">Cargando...</p>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">Tasa de Ganancia Anual (%)</label>
-              <input data-testid="input-interes-rate" type="number" step="0.01" min="0" max="100" required value={interesRate} onChange={(e) => setInteresRate(e.target.value)} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D]" />
-              <p className="text-xs text-[#6B7A72] mt-2">Ejemplo: 12 = 12%. Aplica a pagos del ciclo actual. Los ciclos ya entregados mantienen su tasa original.</p>
+              <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Tasa de Ganancia Anual (%)</label>
+              <input data-testid="input-interes-rate" type="number" step="0.01" min="0" max="100" required value={interesRate} onChange={(e) => setInteresRate(e.target.value)} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B]" />
+              <p className="text-xs text-[#5B6B84] mt-2">Ejemplo: 12 = 12%. Aplica a pagos del ciclo actual. Los ciclos ya entregados mantienen su tasa original.</p>
             </div>
             <div>
-              <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">Duración del Ciclo (semanas)</label>
-              <input data-testid="input-semanas-ciclo" type="number" min="1" max="104" required value={semanasCiclo} onChange={(e) => setSemanasCiclo(e.target.value)} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D]" />
-              <p className="text-xs text-[#6B7A72] mt-2">Normalmente 52 semanas (1 año).</p>
+              <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Duración del Ciclo (semanas)</label>
+              <input data-testid="input-semanas-ciclo" type="number" min="1" max="104" required value={semanasCiclo} onChange={(e) => setSemanasCiclo(e.target.value)} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B]" />
+              <p className="text-xs text-[#5B6B84] mt-2">Para 2027 son 45 semanas.</p>
             </div>
             <div>
-              <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">Fecha de Inicio del Ciclo</label>
-              <input data-testid="input-fecha-inicio-ciclo" type="date" required value={fechaInicioCiclo} onChange={(e) => setFechaInicioCiclo(e.target.value)} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D]" />
-              <p className="text-xs text-[#6B7A72] mt-2">Determina desde qué fecha se cuentan las semanas del ciclo. Se usa para calcular pagos atrasados.</p>
+              <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Fecha de Inicio del Ciclo</label>
+              <input data-testid="input-fecha-inicio-ciclo" type="date" required value={fechaInicioCiclo} onChange={(e) => setFechaInicioCiclo(e.target.value)} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B]" />
+              <p className="text-xs text-[#5B6B84] mt-2">Determina desde qué fecha se cuentan las semanas del ciclo (2027: 4 de enero). Se usa para calcular pagos atrasados.</p>
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Ganancia congelados (%)</label>
+                <input data-testid="input-tasa-congelado" type="number" step="0.01" min="0" max="100" required value={tasaCongelado} onChange={(e) => setTasaCongelado(e.target.value)} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B]" />
+              </div>
+              <div>
+                <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Semanas para congelar</label>
+                <input data-testid="input-semanas-congelar" type="number" min="1" max="52" required value={semanasCongelar} onChange={(e) => setSemanasCongelar(e.target.value)} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B]" />
+              </div>
+            </div>
+            <p className="text-xs text-[#5B6B84] -mt-2">Reglamento: quien deje de pagar 4 semanas queda congelado y gana el 3%.</p>
             {error && <div className="bg-[#FBEAE9] border border-[#9C3838] text-[#9C3838] rounded-xl px-4 py-3 text-sm">{error}</div>}
-            {success && <div className="bg-[#EDF2EE] border border-[#2C5C38] text-[#2C5C38] rounded-xl px-4 py-3 text-sm">{success}</div>}
+            {success && <div className="bg-[#E9EEF6] border border-[#24508A] text-[#24508A] rounded-xl px-4 py-3 text-sm">{success}</div>}
             <div className="flex gap-3">
-              <button type="button" onClick={onClose} className="flex-1 bg-[#F9F8F6] text-[#1E3B2D] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold">Cancelar</button>
-              <button data-testid="submit-settings" type="submit" disabled={loading} className="flex-1 bg-[#1E3B2D] text-white hover:bg-[#2A4F3E] rounded-xl px-6 py-3 font-bold disabled:opacity-50">{loading ? 'Guardando...' : 'Guardar'}</button>
+              <button type="button" onClick={onClose} className="flex-1 bg-[#F9F8F6] text-[#13294B] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold">Cancelar</button>
+              <button data-testid="submit-settings" type="submit" disabled={loading} className="flex-1 bg-[#13294B] text-white hover:bg-[#1E3A66] rounded-xl px-6 py-3 font-bold disabled:opacity-50">{loading ? 'Guardando...' : 'Guardar'}</button>
             </div>
           </form>
         )}

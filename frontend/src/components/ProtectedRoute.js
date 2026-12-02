@@ -8,7 +8,7 @@ export const ProtectedRoute = ({ children }) => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F9F8F6]">
-        <div className="text-lg font-medium text-[#6B7A72]">Cargando...</div>
+        <div className="text-lg font-medium text-[#5B6B84]">Cargando...</div>
       </div>
     );
   }

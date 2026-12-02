@@ -1,4 +1,4 @@
-"""Beautiful PDF generator for Fondo Verde reports."""
+"""Generador de PDF del Fondo de Ahorro Johana Estrada."""
 import io
 from datetime import datetime
 from reportlab.lib.pagesizes import letter, A4
@@ -13,16 +13,17 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.pdfgen import canvas
 
 # Brand colors (matching the UI)
-DARK_GREEN = colors.HexColor("#1E3B2D")
-MEDIUM_GREEN = colors.HexColor("#2C5C38")
-LIGHT_GREEN_BG = colors.HexColor("#EDF2EE")
-WARM_TAN = colors.HexColor("#FFF4E5")
-BROWN = colors.HexColor("#8C501C")
-TEXT_DARK = colors.HexColor("#1C2420")
-MUTED = colors.HexColor("#6B7A72")
+DARK_GREEN = colors.HexColor("#13294B")
+MEDIUM_GREEN = colors.HexColor("#24508A")
+LIGHT_GREEN_BG = colors.HexColor("#E9EEF6")
+WARM_TAN = colors.HexColor("#FBF3E0")
+BROWN = colors.HexColor("#8A6A1F")
+TEXT_DARK = colors.HexColor("#16213A")
+MUTED = colors.HexColor("#5B6B84")
 BORDER = colors.HexColor("#E5E3DB")
 CREAM = colors.HexColor("#F9F8F6")
-ACCENT = colors.HexColor("#C26B51")
+GOLD = colors.HexColor("#C9A54A")
+ACCENT = colors.HexColor("#9C7A2E")
 
 
 def fmt_cop(amount):
@@ -66,10 +67,13 @@ def _draw_header_footer(canvas_obj, doc):
     canvas_obj.setFillColor(DARK_GREEN)
     canvas_obj.rect(0, page_h - 60, page_w, 60, fill=1, stroke=0)
     canvas_obj.setFillColor(colors.white)
-    canvas_obj.setFont("Helvetica-Bold", 18)
-    canvas_obj.drawString(2 * cm, page_h - 35, "Fondo Verde")
-    canvas_obj.setFont("Helvetica", 9)
-    canvas_obj.drawString(2 * cm, page_h - 50, "Gestión de Fondo de Ahorro")
+    canvas_obj.setFont("Times-Italic", 19)
+    canvas_obj.drawString(2 * cm, page_h - 33, "Fondo de Ahorro")
+    canvas_obj.setFillColor(GOLD)
+    canvas_obj.setFont("Times-Italic", 11)
+    canvas_obj.drawString(2 * cm, page_h - 49, "Johana Estrada")
+    canvas_obj.rect(0, page_h - 62, page_w, 2, fill=1, stroke=0)
+    canvas_obj.setFillColor(colors.white)
     canvas_obj.setFont("Helvetica", 9)
     canvas_obj.drawRightString(page_w - 2 * cm, page_h - 35, datetime.now().strftime("Generado: %d/%m/%Y"))
     canvas_obj.drawRightString(page_w - 2 * cm, page_h - 50, datetime.now().strftime("%H:%M"))
@@ -77,7 +81,7 @@ def _draw_header_footer(canvas_obj, doc):
     # Footer
     canvas_obj.setFillColor(MUTED)
     canvas_obj.setFont("Helvetica", 8)
-    canvas_obj.drawString(2 * cm, 1.5 * cm, "Fondo Verde - Reporte confidencial")
+    canvas_obj.drawString(2 * cm, 1.5 * cm, "Fondo de Ahorro Johana Estrada - Reporte confidencial")
     canvas_obj.drawRightString(page_w - 2 * cm, 1.5 * cm, f"Página {doc.page}")
 
     # Bottom line
@@ -96,7 +100,7 @@ def _build_doc(buf, title):
         topMargin=2.5 * cm,
         bottomMargin=2.5 * cm,
         title=title,
-        author="Fondo Verde"
+        author="Fondo de Ahorro Johana Estrada"
     )
 
 
@@ -202,7 +206,7 @@ def _base_table_style(header_bg=DARK_GREEN, header_fg=colors.white, zebra_bg=CRE
 
 def participants_pdf(participants, settings):
     buf = io.BytesIO()
-    doc = _build_doc(buf, "Listado de Participantes - Fondo Verde")
+    doc = _build_doc(buf, "Listado de Participantes - Fondo de Ahorro")
     styles = _styles()
     story = []
 
@@ -254,7 +258,7 @@ def participants_pdf(participants, settings):
 
 def payments_pdf(payments):
     buf = io.BytesIO()
-    doc = _build_doc(buf, "Pagos del Ciclo Actual - Fondo Verde")
+    doc = _build_doc(buf, "Pagos del Ciclo Actual - Fondo de Ahorro")
     styles = _styles()
     story = []
 
@@ -302,7 +306,7 @@ def payments_pdf(payments):
 
 def cycles_pdf(cycles):
     buf = io.BytesIO()
-    doc = _build_doc(buf, "Historial de Entregas - Fondo Verde")
+    doc = _build_doc(buf, "Historial de Entregas - Fondo de Ahorro")
     styles = _styles()
     story = []
 
@@ -344,7 +348,7 @@ def cycles_pdf(cycles):
 
 def atrasados_pdf(data):
     buf = io.BytesIO()
-    doc = _build_doc(buf, "Participantes Atrasados - Fondo Verde")
+    doc = _build_doc(buf, "Participantes Atrasados - Fondo de Ahorro")
     styles = _styles()
     story = []
 
@@ -363,7 +367,7 @@ def atrasados_pdf(data):
     atrasados = data.get("atrasados", [])
     if not atrasados:
         story.append(Paragraph(
-            '<para align="center"><font color="#2C5C38" size="14"><b>¡Todos al día!</b></font></para>',
+            '<para align="center"><font color="#24508A" size="14"><b>¡Todos al día!</b></font></para>',
             styles["body"]
         ))
     else:
@@ -408,7 +412,7 @@ def atrasados_pdf(data):
 
 def monthly_report_pdf(data):
     buf = io.BytesIO()
-    doc = _build_doc(buf, "Reporte Mensual - Fondo Verde")
+    doc = _build_doc(buf, "Reporte Mensual - Fondo de Ahorro")
     styles = _styles()
     story = []
 
@@ -498,7 +502,7 @@ def participant_statement_pdf(participant, settings):
 
     story.append(_kpi_row([
         {"label": "Ahorrado", "value": fmt_cop(participant.get("total_pagado", 0)), "color": DARK_GREEN},
-        {"label": f"Ganancia ({settings['interes_rate']*100:.1f}%)", "value": fmt_cop(participant.get("ganancia_final", 0)), "color": MEDIUM_GREEN},
+        {"label": f"Ganancia ({participant.get('interes_rate', settings['interes_rate'])*100:.0f}%)", "value": fmt_cop(participant.get("ganancia_final", 0)), "color": MEDIUM_GREEN},
         {"label": "Total a Recibir", "value": fmt_cop(participant.get("total_a_recibir", 0)), "color": BROWN},
     ]))
     story.append(Spacer(1, 18))

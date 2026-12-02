@@ -5,10 +5,10 @@ import { X, ScrollText } from 'lucide-react';
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const ACTION_LABELS = {
-  create: { label: 'Creó', color: 'bg-[#EDF2EE] text-[#2C5C38]' },
-  update: { label: 'Editó', color: 'bg-[#FFF4E5] text-[#8C501C]' },
+  create: { label: 'Creó', color: 'bg-[#E9EEF6] text-[#24508A]' },
+  update: { label: 'Editó', color: 'bg-[#FBF3E0] text-[#8A6A1F]' },
   delete: { label: 'Eliminó', color: 'bg-[#FBEAE9] text-[#9C3838]' },
-  deliver: { label: 'Entregó', color: 'bg-[#FFF4E5] text-[#8C501C]' }
+  deliver: { label: 'Entregó', color: 'bg-[#FBF3E0] text-[#8A6A1F]' }
 };
 
 const ENTITY_LABELS = {
@@ -82,10 +82,10 @@ const AuditLogsModal = ({ onClose }) => {
       <div className="bg-white border border-[#E5E3DB] rounded-2xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()} style={{ fontFamily: 'Manrope, sans-serif' }}>
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-2">
-            <ScrollText className="w-6 h-6 text-[#1E3B2D]" />
-            <h2 className="text-2xl font-bold text-[#1E3B2D]" style={{ fontFamily: 'Cabinet Grotesk, sans-serif' }}>Auditoría</h2>
+            <ScrollText className="w-6 h-6 text-[#13294B]" />
+            <h2 className="text-2xl font-bold text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>Auditoría</h2>
           </div>
-          <button data-testid="close-audit" onClick={onClose} className="text-[#6B7A72] hover:text-[#1C2420]">
+          <button data-testid="close-audit" onClick={onClose} className="text-[#5B6B84] hover:text-[#16213A]">
             <X className="w-6 h-6" />
           </button>
         </div>
@@ -96,7 +96,7 @@ const AuditLogsModal = ({ onClose }) => {
               key={f}
               data-testid={`audit-filter-${f || 'all'}`}
               onClick={() => setFilter(f)}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${filter === f ? 'bg-[#1E3B2D] text-white' : 'bg-[#F9F8F6] text-[#1E3B2D] border border-[#E5E3DB]'}`}
+              className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${filter === f ? 'bg-[#13294B] text-white' : 'bg-[#F9F8F6] text-[#13294B] border border-[#E5E3DB]'}`}
             >
               {f === '' ? 'Todo' : ENTITY_LABELS[f] || f}
             </button>
@@ -104,13 +104,13 @@ const AuditLogsModal = ({ onClose }) => {
         </div>
 
         {loading ? (
-          <p className="text-center text-[#6B7A72] py-8">Cargando...</p>
+          <p className="text-center text-[#5B6B84] py-8">Cargando...</p>
         ) : logs.length === 0 ? (
-          <p className="text-center text-[#6B7A72] py-8">No hay registros de auditoría aún</p>
+          <p className="text-center text-[#5B6B84] py-8">No hay registros de auditoría aún</p>
         ) : (
           <div className="space-y-2">
             {logs.map((log) => {
-              const action = ACTION_LABELS[log.action] || { label: log.action, color: 'bg-[#F9F8F6] text-[#1C2420]' };
+              const action = ACTION_LABELS[log.action] || { label: log.action, color: 'bg-[#F9F8F6] text-[#16213A]' };
               return (
                 <div key={log._id} data-testid={`audit-${log._id}`} className="p-3 bg-[#F9F8F6] border border-[#E5E3DB] rounded-xl">
                   <div className="flex justify-between items-start gap-2 mb-1 flex-wrap">
@@ -118,14 +118,14 @@ const AuditLogsModal = ({ onClose }) => {
                       <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${action.color}`}>
                         {action.label}
                       </span>
-                      <span className="text-sm font-bold text-[#1C2420]">{ENTITY_LABELS[log.entity_type] || log.entity_type}</span>
+                      <span className="text-sm font-bold text-[#16213A]">{ENTITY_LABELS[log.entity_type] || log.entity_type}</span>
                     </div>
-                    <span className="text-xs text-[#6B7A72]">
+                    <span className="text-xs text-[#5B6B84]">
                       {new Date(log.timestamp).toLocaleString('es-CO')}
                     </span>
                   </div>
-                  <p className="text-sm text-[#1C2420]">{renderDetails(log)}</p>
-                  <p className="text-xs text-[#6B7A72] mt-1">Por: {log.user_name}</p>
+                  <p className="text-sm text-[#16213A]">{renderDetails(log)}</p>
+                  <p className="text-xs text-[#5B6B84] mt-1">Por: {log.user_name}</p>
                 </div>
               );
             })}

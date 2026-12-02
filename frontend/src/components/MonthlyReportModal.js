@@ -59,80 +59,80 @@ const MonthlyReportModal = ({ onClose }) => {
       <div className="bg-white border border-[#E5E3DB] rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()} style={{ fontFamily: 'Manrope, sans-serif' }}>
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-2">
-            <FileText className="w-6 h-6 text-[#1E3B2D]" />
-            <h2 className="text-2xl font-bold text-[#1E3B2D]" style={{ fontFamily: 'Cabinet Grotesk, sans-serif' }}>Reporte Mensual</h2>
+            <FileText className="w-6 h-6 text-[#13294B]" />
+            <h2 className="text-2xl font-bold text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>Reporte Mensual</h2>
           </div>
-          <button data-testid="close-report" onClick={onClose} className="text-[#6B7A72] hover:text-[#1C2420]">
+          <button data-testid="close-report" onClick={onClose} className="text-[#5B6B84] hover:text-[#16213A]">
             <X className="w-6 h-6" />
           </button>
         </div>
 
         <div className="grid grid-cols-2 gap-3 mb-4">
-          <select data-testid="report-month" value={month} onChange={(e) => setMonth(parseInt(e.target.value))} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full">
+          <select data-testid="report-month" value={month} onChange={(e) => setMonth(parseInt(e.target.value))} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full">
             {MONTHS.map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
           </select>
-          <select data-testid="report-year" value={year} onChange={(e) => setYear(parseInt(e.target.value))} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full">
+          <select data-testid="report-year" value={year} onChange={(e) => setYear(parseInt(e.target.value))} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full">
             {years.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
 
         {loading ? (
-          <p className="text-center text-[#6B7A72] py-8">Generando reporte...</p>
+          <p className="text-center text-[#5B6B84] py-8">Generando reporte...</p>
         ) : !data ? (
-          <p className="text-center text-[#6B7A72] py-8">Sin datos</p>
+          <p className="text-center text-[#5B6B84] py-8">Sin datos</p>
         ) : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-              <div className="bg-[#EDF2EE] rounded-xl p-3">
-                <p className="text-xs text-[#2C5C38] font-bold uppercase">Pagos</p>
-                <p className="text-xl font-extrabold text-[#2C5C38]">{data.num_pagos}</p>
+              <div className="bg-[#E9EEF6] rounded-xl p-3">
+                <p className="text-xs text-[#24508A] font-bold uppercase">Pagos</p>
+                <p className="text-xl font-extrabold text-[#24508A]">{data.num_pagos}</p>
               </div>
               <div className="bg-[#F9F8F6] border border-[#E5E3DB] rounded-xl p-3">
-                <p className="text-xs text-[#6B7A72] font-bold uppercase">Participantes</p>
-                <p className="text-xl font-extrabold text-[#1C2420]">{data.participantes_que_pagaron}</p>
+                <p className="text-xs text-[#5B6B84] font-bold uppercase">Participantes</p>
+                <p className="text-xl font-extrabold text-[#16213A]">{data.participantes_que_pagaron}</p>
               </div>
-              <div className="bg-[#EDF2EE] rounded-xl p-3 col-span-2">
-                <p className="text-xs text-[#2C5C38] font-bold uppercase">Total Recaudado</p>
-                <p className="text-xl font-extrabold text-[#2C5C38]">{formatCOP(data.total_recaudado)}</p>
+              <div className="bg-[#E9EEF6] rounded-xl p-3 col-span-2">
+                <p className="text-xs text-[#24508A] font-bold uppercase">Total Recaudado</p>
+                <p className="text-xl font-extrabold text-[#24508A]">{formatCOP(data.total_recaudado)}</p>
               </div>
               {data.entregas_realizadas > 0 && (
-                <div className="bg-[#FFF4E5] rounded-xl p-3 col-span-2 md:col-span-4">
-                  <p className="text-xs text-[#8C501C] font-bold uppercase">Entregado este mes</p>
-                  <p className="text-xl font-extrabold text-[#8C501C]">{data.entregas_realizadas} entrega{data.entregas_realizadas > 1 ? 's' : ''} - {formatCOP(data.total_entregado)}</p>
+                <div className="bg-[#FBF3E0] rounded-xl p-3 col-span-2 md:col-span-4">
+                  <p className="text-xs text-[#8A6A1F] font-bold uppercase">Entregado este mes</p>
+                  <p className="text-xl font-extrabold text-[#8A6A1F]">{data.entregas_realizadas} entrega{data.entregas_realizadas > 1 ? 's' : ''} - {formatCOP(data.total_entregado)}</p>
                 </div>
               )}
             </div>
 
             {data.encargados_resumen && data.encargados_resumen.length > 0 && (
               <div className="mb-5">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">Recaudación por Encargado</h3>
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Recaudación por Encargado</h3>
                 <div className="space-y-2">
                   {data.encargados_resumen.map((e) => (
                     <div key={e.nombre} className="flex justify-between items-center p-3 bg-[#F9F8F6] border border-[#E5E3DB] rounded-xl">
-                      <span className="font-medium text-[#1C2420]">{e.nombre}</span>
-                      <span className="font-bold text-[#2C5C38]">{formatCOP(e.monto_recaudado)}</span>
+                      <span className="font-medium text-[#16213A]">{e.nombre}</span>
+                      <span className="font-bold text-[#24508A]">{formatCOP(e.monto_recaudado)}</span>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            <button data-testid="download-report" onClick={downloadPDF} className="w-full bg-[#1E3B2D] text-white hover:bg-[#2A4F3E] rounded-xl px-6 py-3 font-bold flex items-center justify-center gap-2 mb-4">
+            <button data-testid="download-report" onClick={downloadPDF} className="w-full bg-[#13294B] text-white hover:bg-[#1E3A66] rounded-xl px-6 py-3 font-bold flex items-center justify-center gap-2 mb-4">
               <Download className="w-5 h-5" />
               Descargar PDF del Reporte
             </button>
 
             {data.pagos_detalle && data.pagos_detalle.length > 0 && (
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">Detalle ({data.pagos_detalle.length} pagos)</h3>
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Detalle ({data.pagos_detalle.length} pagos)</h3>
                 <div className="space-y-1 max-h-64 overflow-y-auto">
                   {data.pagos_detalle.map((p, i) => (
                     <div key={`${p.cedula}-${p.fecha}-${i}`} className="flex justify-between items-center p-2 bg-[#F9F8F6] border border-[#E5E3DB] rounded-lg text-sm">
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-[#1C2420] truncate">{p.participante}</p>
-                        <p className="text-xs text-[#6B7A72]">{new Date(p.fecha).toLocaleDateString('es-CO')} · {p.encargado}</p>
+                        <p className="font-medium text-[#16213A] truncate">{p.participante}</p>
+                        <p className="text-xs text-[#5B6B84]">{new Date(p.fecha).toLocaleDateString('es-CO')} · {p.encargado}</p>
                       </div>
-                      <p className="font-bold text-[#2C5C38] ml-2">{formatCOP(p.monto)}</p>
+                      <p className="font-bold text-[#24508A] ml-2">{formatCOP(p.monto)}</p>
                     </div>
                   ))}
                 </div>

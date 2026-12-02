@@ -11,7 +11,8 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
   const [formData, setFormData] = useState({
     monto: payment.monto?.toString() || '',
     fecha: fechaInicial,
-    nota: payment.nota || ''
+    nota: payment.nota || '',
+    medio: payment.medio || 'efectivo'
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -25,7 +26,8 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
       await axios.put(`${API}/admin/payments/${payment._id}`, {
         monto: parseFloat(formData.monto),
         fecha: formData.fecha,
-        nota: formData.nota
+        nota: formData.nota,
+        medio: formData.medio
       });
       onSuccess();
       onClose();
@@ -51,25 +53,25 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
         style={{ fontFamily: 'Manrope, sans-serif' }}
       >
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-[#1E3B2D]" style={{ fontFamily: 'Cabinet Grotesk, sans-serif' }}>
+          <h2 className="text-2xl font-bold text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>
             Editar Pago
           </h2>
           <button
             data-testid="close-edit-payment"
             onClick={onClose}
-            className="text-[#6B7A72] hover:text-[#1C2420] transition-colors"
+            className="text-[#5B6B84] hover:text-[#16213A] transition-colors"
           >
             <X className="w-6 h-6" />
           </button>
         </div>
 
         <div className="bg-[#F9F8F6] border border-[#E5E3DB] rounded-xl p-3 text-sm mb-4">
-          <p className="text-[#6B7A72]">Monto actual: <span className="font-bold text-[#1C2420]">{formatCOP(payment.monto)}</span></p>
+          <p className="text-[#5B6B84]">Monto actual: <span className="font-bold text-[#16213A]">{formatCOP(payment.monto)}</span></p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Nuevo Monto *
             </label>
             <input
@@ -79,13 +81,13 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
               required
               value={formData.monto}
               onChange={(e) => setFormData({ ...formData, monto: e.target.value })}
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             />
-            <p className="text-xs text-[#8C501C] mt-2">Al cambiar el monto, las semanas cubiertas se recalcularán automáticamente.</p>
+            <p className="text-xs text-[#8A6A1F] mt-2">Al cambiar el monto, las semanas cubiertas se recalcularán automáticamente.</p>
           </div>
 
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Fecha del Pago *
             </label>
             <input
@@ -94,12 +96,27 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
               required
               value={formData.fecha}
               onChange={(e) => setFormData({ ...formData, fecha: e.target.value })}
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
+              ¿Cómo pagó?
+            </label>
+            <select
+              data-testid="edit-select-medio"
+              value={formData.medio}
+              onChange={(e) => setFormData({ ...formData, medio: e.target.value })}
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
+            >
+              <option value="efectivo">Efectivo</option>
+              <option value="transferencia">Transferencia</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Nota (Opcional)
             </label>
             <textarea
@@ -107,7 +124,7 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
               value={formData.nota}
               onChange={(e) => setFormData({ ...formData, nota: e.target.value })}
               rows="3"
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             />
           </div>
 
@@ -121,7 +138,7 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 bg-[#F9F8F6] text-[#1E3B2D] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold transition-all"
+              className="flex-1 bg-[#F9F8F6] text-[#13294B] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold transition-all"
             >
               Cancelar
             </button>
@@ -129,7 +146,7 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
               data-testid="submit-edit-payment"
               type="submit"
               disabled={loading}
-              className="flex-1 bg-[#1E3B2D] text-white hover:bg-[#2A4F3E] rounded-xl px-6 py-3 font-bold transition-all disabled:opacity-50"
+              className="flex-1 bg-[#13294B] text-white hover:bg-[#1E3A66] rounded-xl px-6 py-3 font-bold transition-all disabled:opacity-50"
             >
               {loading ? 'Guardando...' : 'Guardar'}
             </button>

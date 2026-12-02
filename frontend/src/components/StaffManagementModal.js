@@ -70,13 +70,13 @@ const StaffManagementModal = ({ onClose }) => {
         style={{ fontFamily: 'Manrope, sans-serif' }}
       >
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-[#1E3B2D]" style={{ fontFamily: 'Cabinet Grotesk, sans-serif' }}>
+          <h2 className="text-2xl font-bold text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>
             Gestión de Usuarios Staff
           </h2>
           <button
             data-testid="close-staff-modal"
             onClick={onClose}
-            className="text-[#6B7A72] hover:text-[#1C2420] transition-colors"
+            className="text-[#5B6B84] hover:text-[#16213A] transition-colors"
           >
             <X className="w-6 h-6" />
           </button>
@@ -85,7 +85,7 @@ const StaffManagementModal = ({ onClose }) => {
         <button
           data-testid="btn-add-staff-from-list"
           onClick={() => setShowCreate(true)}
-          className="w-full mb-4 bg-[#1E3B2D] text-white hover:bg-[#2A4F3E] rounded-xl px-6 py-3 font-bold transition-all flex items-center justify-center gap-2"
+          className="w-full mb-4 bg-[#13294B] text-white hover:bg-[#1E3A66] rounded-xl px-6 py-3 font-bold transition-all flex items-center justify-center gap-2"
         >
           <UserPlus className="w-5 h-5" />
           Agregar Nuevo Staff
@@ -98,9 +98,9 @@ const StaffManagementModal = ({ onClose }) => {
         )}
 
         {loading ? (
-          <p className="text-center text-[#6B7A72] py-8">Cargando...</p>
+          <p className="text-center text-[#5B6B84] py-8">Cargando...</p>
         ) : staff.length === 0 ? (
-          <p className="text-center text-[#6B7A72] py-8">No hay usuarios staff registrados</p>
+          <p className="text-center text-[#5B6B84] py-8">No hay usuarios staff registrados</p>
         ) : (
           <div className="space-y-3">
             {staff.map((user) => (
@@ -110,14 +110,14 @@ const StaffManagementModal = ({ onClose }) => {
                 className="flex flex-col md:flex-row justify-between items-start md:items-center p-4 bg-[#F9F8F6] border border-[#E5E3DB] rounded-xl gap-3"
               >
                 <div className="flex-1">
-                  <p className="font-bold text-[#1C2420]">{user.name}</p>
-                  <p className="text-sm text-[#6B7A72]">{user.email}</p>
+                  <p className="font-bold text-[#16213A]">{user.name}</p>
+                  <p className="text-sm text-[#5B6B84]">{user.email}</p>
                 </div>
                 <div className="flex gap-2">
                   <button
                     data-testid={`change-password-${user._id}`}
                     onClick={() => setStaffToChangePassword(user)}
-                    className="bg-[#FFF4E5] text-[#8C501C] hover:bg-[#FFE5C2] rounded-xl px-3 py-2 font-bold transition-all flex items-center gap-1 text-sm"
+                    className="bg-[#FBF3E0] text-[#8A6A1F] hover:bg-[#F3E3BC] rounded-xl px-3 py-2 font-bold transition-all flex items-center gap-1 text-sm"
                   >
                     <Key className="w-4 h-4" />
                     Contraseña
@@ -161,29 +161,29 @@ const StaffManagementModal = ({ onClose }) => {
               className="bg-white border border-[#E5E3DB] rounded-2xl p-6 w-full max-w-md"
               onClick={(e) => e.stopPropagation()}
             >
-              <h3 className="text-xl font-bold text-[#1E3B2D] mb-2" style={{ fontFamily: 'Cabinet Grotesk, sans-serif' }}>
+              <h3 className="text-xl font-bold text-[#13294B] mb-2" style={{ fontFamily: 'Georgia, serif' }}>
                 Cambiar Contraseña
               </h3>
-              <p className="text-sm text-[#6B7A72] mb-4">{staffToChangePassword.name} - {staffToChangePassword.email}</p>
+              <p className="text-sm text-[#5B6B84] mb-4">{staffToChangePassword.name} - {staffToChangePassword.email}</p>
               <input
                 data-testid="input-new-password"
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Nueva contraseña"
-                className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all mb-4"
+                className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all mb-4"
               />
               <div className="flex gap-3">
                 <button
                   onClick={() => { setStaffToChangePassword(null); setNewPassword(''); }}
-                  className="flex-1 bg-[#F9F8F6] text-[#1E3B2D] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold transition-all"
+                  className="flex-1 bg-[#F9F8F6] text-[#13294B] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold transition-all"
                 >
                   Cancelar
                 </button>
                 <button
                   data-testid="confirm-change-password"
                   onClick={handleChangePassword}
-                  className="flex-1 bg-[#1E3B2D] text-white hover:bg-[#2A4F3E] rounded-xl px-6 py-3 font-bold transition-all"
+                  className="flex-1 bg-[#13294B] text-white hover:bg-[#1E3A66] rounded-xl px-6 py-3 font-bold transition-all"
                 >
                   Cambiar
                 </button>

@@ -33,3 +33,9 @@ export const toInputDate = (value) => {
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
+
+// Tasa (0.12) como porcentaje legible ("12%", "3%", "0%")
+export const formatPct = (rate) => {
+  const n = (Number(rate) || 0) * 100;
+  return `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
+};

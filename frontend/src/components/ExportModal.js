@@ -48,15 +48,15 @@ const ExportModal = ({ onClose }) => {
       <div className="bg-white border border-[#E5E3DB] rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()} style={{ fontFamily: 'Manrope, sans-serif' }}>
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-2">
-            <FileText className="w-6 h-6 text-[#1E3B2D]" />
-            <h2 className="text-2xl font-bold text-[#1E3B2D]" style={{ fontFamily: 'Cabinet Grotesk, sans-serif' }}>Descargar PDF</h2>
+            <FileText className="w-6 h-6 text-[#13294B]" />
+            <h2 className="text-2xl font-bold text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>Descargar PDF</h2>
           </div>
-          <button data-testid="close-export" onClick={onClose} className="text-[#6B7A72] hover:text-[#1C2420]">
+          <button data-testid="close-export" onClick={onClose} className="text-[#5B6B84] hover:text-[#16213A]">
             <X className="w-6 h-6" />
           </button>
         </div>
 
-        <p className="text-sm text-[#6B7A72] mb-5">Reportes profesionales en PDF listos para imprimir o compartir.</p>
+        <p className="text-sm text-[#5B6B84] mb-5">Reportes profesionales en PDF listos para imprimir o compartir.</p>
 
         <div className="space-y-3">
           {buttons.map(({ type, label, desc, Icon }) => (
@@ -65,19 +65,19 @@ const ExportModal = ({ onClose }) => {
               data-testid={`export-${type}`}
               onClick={() => handleDownload(type)}
               disabled={loading === type}
-              className="w-full text-left p-4 bg-[#F9F8F6] hover:bg-[#EDF2EE] border border-[#E5E3DB] rounded-xl transition-all disabled:opacity-50 group"
+              className="w-full text-left p-4 bg-[#F9F8F6] hover:bg-[#E9EEF6] border border-[#E5E3DB] rounded-xl transition-all disabled:opacity-50 group"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 flex-1">
-                  <div className="bg-white border border-[#E5E3DB] p-2 rounded-lg group-hover:bg-[#1E3B2D] transition-all">
-                    <Icon className="w-5 h-5 text-[#1E3B2D] group-hover:text-white transition-all" />
+                  <div className="bg-white border border-[#E5E3DB] p-2 rounded-lg group-hover:bg-[#13294B] transition-all">
+                    <Icon className="w-5 h-5 text-[#13294B] group-hover:text-white transition-all" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-bold text-[#1C2420]">{label}</p>
-                    <p className="text-xs text-[#6B7A72]">{desc}</p>
+                    <p className="font-bold text-[#16213A]">{label}</p>
+                    <p className="text-xs text-[#5B6B84]">{desc}</p>
                   </div>
                 </div>
-                <Download className={`w-5 h-5 text-[#1E3B2D] ${loading === type ? 'animate-pulse' : ''}`} />
+                <Download className={`w-5 h-5 text-[#13294B] ${loading === type ? 'animate-pulse' : ''}`} />
               </div>
             </button>
           ))}

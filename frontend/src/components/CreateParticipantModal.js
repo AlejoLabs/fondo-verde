@@ -52,13 +52,13 @@ const CreateParticipantModal = ({ onClose, onSuccess }) => {
         style={{ fontFamily: 'Manrope, sans-serif' }}
       >
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-[#1E3B2D]" style={{ fontFamily: 'Cabinet Grotesk, sans-serif' }}>
+          <h2 className="text-2xl font-bold text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>
             Nuevo Participante
           </h2>
           <button
             data-testid="close-modal"
             onClick={onClose}
-            className="text-[#6B7A72] hover:text-[#1C2420] transition-colors"
+            className="text-[#5B6B84] hover:text-[#16213A] transition-colors"
           >
             <X className="w-6 h-6" />
           </button>
@@ -66,7 +66,7 @@ const CreateParticipantModal = ({ onClose, onSuccess }) => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Número de Cédula (Opcional)
             </label>
             <input
@@ -74,15 +74,15 @@ const CreateParticipantModal = ({ onClose, onSuccess }) => {
               type="text"
               value={formData.cedula}
               onChange={(e) => setFormData({ ...formData, cedula: e.target.value })}
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             />
-            <p className="text-xs text-[#6B7A72] mt-2">
+            <p className="text-xs text-[#5B6B84] mt-2">
               Si no la das ahora, el participante recibe un código único automático y podrás agregar la cédula después. Sin cédula, nadie puede consultar sus aportes todavía.
             </p>
           </div>
 
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Nombre Completo *
             </label>
             <input
@@ -91,12 +91,12 @@ const CreateParticipantModal = ({ onClose, onSuccess }) => {
               required
               value={formData.nombre}
               onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Cuota Semanal ($) *
             </label>
             <input
@@ -106,12 +106,12 @@ const CreateParticipantModal = ({ onClose, onSuccess }) => {
               required
               value={formData.cuota_semanal}
               onChange={(e) => setFormData({ ...formData, cuota_semanal: e.target.value })}
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Teléfono (Opcional)
             </label>
             <input
@@ -119,7 +119,7 @@ const CreateParticipantModal = ({ onClose, onSuccess }) => {
               type="text"
               value={formData.telefono}
               onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             />
           </div>
 
@@ -133,7 +133,7 @@ const CreateParticipantModal = ({ onClose, onSuccess }) => {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 bg-[#F9F8F6] text-[#1E3B2D] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold transition-all"
+              className="flex-1 bg-[#F9F8F6] text-[#13294B] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold transition-all"
             >
               Cancelar
             </button>
@@ -141,7 +141,7 @@ const CreateParticipantModal = ({ onClose, onSuccess }) => {
               data-testid="submit-nuevo-participante"
               type="submit"
               disabled={loading}
-              className="flex-1 bg-[#1E3B2D] text-white hover:bg-[#2A4F3E] rounded-xl px-6 py-3 font-bold transition-all disabled:opacity-50"
+              className="flex-1 bg-[#13294B] text-white hover:bg-[#1E3A66] rounded-xl px-6 py-3 font-bold transition-all disabled:opacity-50"
             >
               {loading ? 'Creando...' : 'Crear'}
             </button>

@@ -14,8 +14,11 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
     monto: '',
     fecha: today,
     encargado_id: user?._id || '',
-    nota: ''
+    nota: '',
+    medio: 'efectivo'
   });
+  // Congelados, retirados y archivados no pueden pagar (reglamento)
+  const pagadores = participants.filter((p) => !p.estado || p.estado === 'activo');
   const [encargados, setEncargados] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -62,7 +65,8 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
         monto: parseFloat(formData.monto),
         fecha: formData.fecha,
         encargado_id: formData.encargado_id || undefined,
-        nota: formData.nota
+        nota: formData.nota,
+        medio: formData.medio
       });
       onSuccess();
       onClose();
@@ -88,13 +92,13 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
         style={{ fontFamily: 'Manrope, sans-serif' }}
       >
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-[#1E3B2D]" style={{ fontFamily: 'Cabinet Grotesk, sans-serif' }}>
+          <h2 className="text-2xl font-bold text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>
             Registrar Pago
           </h2>
           <button
             data-testid="close-modal"
             onClick={onClose}
-            className="text-[#6B7A72] hover:text-[#1C2420] transition-colors"
+            className="text-[#5B6B84] hover:text-[#16213A] transition-colors"
           >
             <X className="w-6 h-6" />
           </button>
@@ -102,7 +106,7 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Participante *
             </label>
             <select
@@ -110,10 +114,10 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
               required
               value={formData.participante_id}
               onChange={(e) => setFormData({ ...formData, participante_id: e.target.value })}
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             >
               <option value="">Seleccionar participante...</option>
-              {participants.map((p) => (
+              {pagadores.map((p) => (
                 <option key={p._id} value={p._id}>
                   {p.nombre} - {p.cedula || `Código ${p.codigo || p._id.slice(-6)}`}
                 </option>
@@ -123,13 +127,13 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
 
           {selectedParticipant && (
             <div className="bg-[#F9F8F6] border border-[#E5E3DB] rounded-xl p-3 text-sm">
-              <p className="text-[#6B7A72]">Cuota semanal: <span className="font-bold text-[#1C2420]">{formatCOP(cuota)}</span></p>
-              <p className="text-[#6B7A72]">Total acumulado: <span className="font-bold text-[#1C2420]">{formatCOP(totalPagado)}</span></p>
+              <p className="text-[#5B6B84]">Cuota semanal: <span className="font-bold text-[#16213A]">{formatCOP(cuota)}</span></p>
+              <p className="text-[#5B6B84]">Total acumulado: <span className="font-bold text-[#16213A]">{formatCOP(totalPagado)}</span></p>
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Monto ($) *
             </label>
             <input
@@ -139,17 +143,45 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
               required
               value={formData.monto}
               onChange={(e) => setFormData({ ...formData, monto: e.target.value })}
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             />
             {weeksPreview && (
-              <p className="text-sm text-[#2C5C38] font-medium mt-2" data-testid="weeks-preview">
+              <p className="text-sm text-[#24508A] font-medium mt-2" data-testid="weeks-preview">
                 {weeksPreview}
               </p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
+              ¿Cómo pagó? *
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {[['efectivo', 'Efectivo'], ['transferencia', 'Transferencia']].map(([valor, texto]) => (
+                <button
+                  key={valor}
+                  type="button"
+                  data-testid={`medio-${valor}`}
+                  onClick={() => setFormData({ ...formData, medio: valor })}
+                  className={`rounded-xl px-4 py-3 font-bold border transition-all ${
+                    formData.medio === valor
+                      ? 'bg-[#13294B] text-white border-[#13294B]'
+                      : 'bg-[#F9F8F6] text-[#16213A] border-[#E5E3DB] hover:bg-[#E5E3DB]'
+                  }`}
+                >
+                  {texto}
+                </button>
+              ))}
+            </div>
+            {formData.medio === 'transferencia' && (
+              <p className="text-xs text-[#8A6A1F] mt-2">
+                Solo a las cuentas autorizadas del fondo. El valor debe incluir el 4x1000.
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Recibido por *
             </label>
             <select
@@ -157,7 +189,7 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
               required
               value={formData.encargado_id}
               onChange={(e) => setFormData({ ...formData, encargado_id: e.target.value })}
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             >
               <option value="">Seleccionar encargado...</option>
               {encargados.map((e) => (
@@ -166,11 +198,11 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
                 </option>
               ))}
             </select>
-            <p className="text-xs text-[#6B7A72] mt-1">Por defecto: {user?.name}</p>
+            <p className="text-xs text-[#5B6B84] mt-1">Por defecto: {user?.name}</p>
           </div>
 
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Fecha del Pago *
             </label>
             <input
@@ -179,12 +211,12 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
               required
               value={formData.fecha}
               onChange={(e) => setFormData({ ...formData, fecha: e.target.value })}
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-bold uppercase tracking-wider text-[#6B7A72] mb-2">
+            <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Nota (Opcional)
             </label>
             <textarea
@@ -192,7 +224,7 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
               value={formData.nota}
               onChange={(e) => setFormData({ ...formData, nota: e.target.value })}
               rows="2"
-              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#1C2420] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3B2D]/20 focus:border-[#1E3B2D] transition-all"
+              className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
             />
           </div>
 
@@ -206,7 +238,7 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 bg-[#F9F8F6] text-[#1E3B2D] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold transition-all"
+              className="flex-1 bg-[#F9F8F6] text-[#13294B] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold transition-all"
             >
               Cancelar
             </button>
@@ -214,7 +246,7 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
               data-testid="submit-registrar-pago"
               type="submit"
               disabled={loading}
-              className="flex-1 bg-[#1E3B2D] text-white hover:bg-[#2A4F3E] rounded-xl px-6 py-3 font-bold transition-all disabled:opacity-50"
+              className="flex-1 bg-[#13294B] text-white hover:bg-[#1E3A66] rounded-xl px-6 py-3 font-bold transition-all disabled:opacity-50"
             >
               {loading ? 'Registrando...' : 'Registrar'}
             </button>
