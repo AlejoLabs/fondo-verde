@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import {
-  X, Trash2, Edit2, DollarSign, Archive, UserCog, FileDown, Snowflake, Sun, RotateCcw, AlertTriangle, Landmark,
+  X, Trash2, Edit2, DollarSign, Plus, Archive, UserCog, FileDown, Snowflake, Sun, RotateCcw, AlertTriangle, Landmark,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import ConfirmDialog from './ConfirmDialog';
 import EditPaymentModal from './EditPaymentModal';
+import CreatePaymentModal from './CreatePaymentModal';
 import EditParticipantModal from './EditParticipantModal';
 import EstadoBadge from './EstadoBadge';
 import { formatCOP, formatDate, formatPct } from '../utils/format';
@@ -26,6 +27,7 @@ const ParticipantDetailModal = ({ participantId, onClose, onUpdate }) => {
   const [paymentToEdit, setPaymentToEdit] = useState(null);
   const [accionEstado, setAccionEstado] = useState(null); // congelar | descongelar | reactivar | archivar | restaurar
   const [showEditParticipant, setShowEditParticipant] = useState(false);
+  const [showPago, setShowPago] = useState(false);
   const [error, setError] = useState('');
 
   const loadParticipant = useCallback(async () => {
@@ -247,6 +249,16 @@ const ParticipantDetailModal = ({ participantId, onClose, onUpdate }) => {
         </div>
 
         <div className="flex flex-wrap gap-2 mb-6">
+          {estado === 'activo' && (
+            <button
+              data-testid="btn-registrar-pago-detalle"
+              onClick={() => setShowPago(true)}
+              className={`${btnBase} bg-[#13294B] text-white hover:bg-[#1E3A66]`}
+            >
+              <Plus className="w-5 h-5" />
+              Registrar Pago
+            </button>
+          )}
           {esAdmin && totalPagado > 0 && (estado === 'activo' || estado === 'congelado') && (
             <button
               data-testid="btn-mark-delivered"
@@ -567,6 +579,18 @@ const ParticipantDetailModal = ({ participantId, onClose, onUpdate }) => {
           <EditPaymentModal
             payment={paymentToEdit}
             onClose={() => setPaymentToEdit(null)}
+            onSuccess={async () => {
+              await loadParticipant();
+              onUpdate();
+            }}
+          />
+        )}
+
+        {showPago && (
+          <CreatePaymentModal
+            participants={[{ ...participant, _id: participantId }]}
+            participanteInicial={participantId}
+            onClose={() => setShowPago(false)}
             onSuccess={async () => {
               await loadParticipant();
               onUpdate();

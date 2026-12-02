@@ -6,11 +6,11 @@ import { useAuth } from '../contexts/AuthContext';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
+const CreatePaymentModal = ({ onClose, onSuccess, participants, participanteInicial = '' }) => {
   const { user } = useAuth();
   const today = toInputDate();
   const [formData, setFormData] = useState({
-    participante_id: '',
+    participante_id: participanteInicial,
     monto: '',
     fecha: today,
     encargado_id: user?._id || '',
@@ -85,7 +85,7 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[90]" onClick={onClose}>
       <div
         className="bg-white border border-[#E5E3DB] rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
@@ -205,6 +205,7 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants }) => {
             <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
               Fecha del Pago *
             </label>
+            <p className="text-xs text-[#5B6B84] mb-2">Si se te olvidó registrarlo, pon la fecha en que recibiste la plata.</p>
             <input
               data-testid="input-fecha"
               type="date"
