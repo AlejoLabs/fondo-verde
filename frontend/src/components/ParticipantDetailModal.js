@@ -179,6 +179,11 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
   const tasaValida = !isNaN(pctNum) && pctNum >= 0 && pctNum <= 100;
   const tasaEntrega = tasaValida ? Math.round(pctNum * 100) / 10000 : tasaReglamento;
   const tasaEspecial = tasaValida && Math.abs(tasaEntrega - tasaReglamento) > 1e-9;
+  // ¿Pagó completo el ciclo? (normalmente se entrega al 12% a quien completó)
+  const cuotaCiclo = participant.cuota_semanal || 0;
+  const esperado = participant.total_esperado || 0;
+  const pagoCompleto = esperado > 0 && totalPagado >= esperado;
+  const semanasPagadas = cuotaCiclo > 0 ? Math.floor(totalPagado / cuotaCiclo) : 0;
   const gananciaEntrega = totalPagado * tasaEntrega;
   const totalEntrega = totalPagado + gananciaEntrega;
 
@@ -532,6 +537,14 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
                   </span>
                 </label>
               </div>
+
+              {esperado > 0 && (
+                <div data-testid="entrega-completo" className={`rounded-xl px-3 py-2 mb-4 text-sm border ${pagoCompleto ? 'bg-[#E4F2E8] border-[#2E6B45]/30 text-[#2E6B45]' : 'bg-[#FBF3E0] border-[#8A6A1F]/30 text-[#8A6A1F]'}`}>
+                  {pagoCompleto
+                    ? <><strong>Pagó completo</strong> ({participant.semanas_ciclo} semanas).</>
+                    : <><strong>No pagó completo:</strong> pagó {semanasPagadas} de {participant.semanas_ciclo} semanas, le faltaron {formatCOP(esperado - totalPagado)}. Si acordaron otro interés, escríbelo abajo.</>}
+                </div>
+              )}
 
               <div className="mb-4">
                 <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Interés con el que entregas</label>
