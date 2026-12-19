@@ -44,7 +44,22 @@ def preparar():
         "fecha": datetime(2026, 3, 1, 0, 0, tzinfo=timezone.utc),
         "semanas_cubiertas": [], "es_abono_parcial": True, "encargado_id": "legado",
     })
-    print("ok   base de pruebas lista con un pago antiguo a medianoche UTC")
+    viejo = db.participants.insert_one({
+        "codigo": "P0900", "nombre": "Legado Entregado", "cedula": "9001", "cuota_semanal": 100000,
+        "congelado": False, "retirado": False, "entregado": False, "ciclo_actual": 2, "activo": True,
+        "fecha_inicio": datetime.now(timezone.utc),
+    }).inserted_id
+    db.delivery_cycles.insert_one({
+        "participante_id": str(viejo), "ciclo_numero": 1, "total_pagado": 4500000, "ganancia": 540000,
+        "interes_rate_usado": 0.12, "monto_entregado": 5040000, "tipo_entrega": "final", "estaba_congelado": False,
+        "fecha_entrega": datetime.now(timezone.utc), "cuota_semanal_ciclo": 100000, "entregado_por": "Administrador",
+        "num_pagos": 1, "payments_snapshot": [{
+            "monto": 4500000, "fecha": datetime(2026, 11, 20, 12, tzinfo=timezone.utc), "semanas_cubiertas": list(range(1, 46)),
+            "es_abono_parcial": False, "encargado": {"name": "Administrador", "email": "admin@prueba.com"},
+            "nota": None, "medio": "efectivo",
+        }],
+    })
+    print("ok   base de pruebas lista con un pago antiguo a medianoche UTC y una entrega de la versión anterior")
 
 
 def fase1():
@@ -52,6 +67,17 @@ def fase1():
     ok(legado["fecha"].hour == 12 and legado["fecha"].day == 1,
        "pago antiguo a medianoche pasó a 12:00 UTC del mismo día")
     db.payments.delete_one({"_id": legado["_id"]})
+
+    anio = datetime.now(timezone.utc).year
+    viejo = db.participants.find_one({"cedula": "9001"})
+    vid = str(viejo["_id"])
+    ins = db.inscripciones.find_one({"participante_id": vid, "anio": anio})
+    recuperados = list(db.payments.find({"participante_id": vid}))
+    ok(len(recuperados) == 1 and recuperados[0]["monto"] == 4500000 and recuperados[0]["anio"] == anio,
+       "migración: los pagos borrados por la entrega anterior se recuperan en su año")
+    ok(ins and ins["entregado"] and ins["monto_entregado"] == 5040000 and ins["cuota_semanal"] == 100000,
+       "migración: la persona queda inscrita en el año como entregada con lo que recibió")
+    ok("retirado" not in viejo and "ciclo_actual" not in viejo, "migración: el participante queda sin los campos viejos")
 
     r = login(ADMIN, CLAVE_INICIAL)
     ok(r.status_code == 200, "admin creado con ADMIN_PASSWORD y puede entrar")
@@ -83,16 +109,21 @@ def fase1():
     extra = 1500
     db.payments.insert_many([{
         "participante_id": pid, "monto": 1000, "semanas_cubiertas": [], "es_abono_parcial": False,
-        "encargado_id": "x", "fecha": datetime(2026, 6, 1, 12, tzinfo=timezone.utc),
+        "encargado_id": "x", "fecha": datetime(2026, 6, 1, 12, tzinfo=timezone.utc), "anio": anio,
     } for _ in range(extra)])
     esperado = 1000 * (extra + 1)
+    entregado_viejo = 4500000
 
     r = requests.get(f"{API}/admin/stats", headers=h, timeout=60)
-    ok(r.json()["total_recaudado"] == esperado,
-       f"total recaudado con {extra + 1} pagos = {r.json()['total_recaudado']} (esperado {esperado})")
+    ok(r.json()["total_recaudado"] == esperado + entregado_viejo,
+       f"total recaudado con {extra + 1} pagos + lo del entregado = {r.json()['total_recaudado']}")
+    ok(r.json()["total_entregado"] == 5040000 and r.json()["participantes_entregados"] == 1,
+       "las tarjetas cuentan lo ya entregado (antes se restaba del total)")
 
-    r = requests.get(f"{API}/admin/participants", headers=h, timeout=60)
-    ok(r.json()[0]["total_pagado"] == esperado, "total pagado del participante incluye todos los pagos")
+    lista = {x["_id"]: x for x in requests.get(f"{API}/admin/participants", headers=h, timeout=60).json()}
+    ok(lista[pid]["total_pagado"] == esperado, "total pagado del participante incluye todos los pagos")
+    ok(lista[vid]["estado"] == "entregado" and lista[vid]["total_pagado"] == 4500000 and lista[vid]["total_a_recibir"] == 5040000,
+       "el entregado sigue en la lista con lo que pagó y lo que recibió")
 
     reglas_2027(h)
 
@@ -115,6 +146,7 @@ def reglas_2027(h):
 
     # Ajustes: valores por defecto y validación de los campos nuevos
     ajustes = get("/admin/settings").json()
+    anio_ciclo = ajustes["anio"]
     ok(ajustes.get("tasa_congelado") == 0.03 and ajustes.get("semanas_congelar") == 4,
        f"ajustes traen 3% para congelados y 4 semanas para congelar "
        f"({ajustes.get('tasa_congelado')}, {ajustes.get('semanas_congelar')})")
@@ -178,8 +210,16 @@ def reglas_2027(h):
     r = post("/admin/mark-delivered", json={"participante_id": carla})
     ok(r.status_code == 200 and r.json()["tasa"] == 0.03 and round(r.json()["monto_entregado"]) == 51500,
        f"entrega final de un congelado paga 3% ({r.json().get('monto_entregado')})")
-    ok(get(f"/admin/participants/{carla}").json()["estado"] == "activo",
-       "tras la entrega final queda activo para el nuevo ciclo")
+    det = get(f"/admin/participants/{carla}").json()
+    ok(det["estado"] == "entregado" and det["total_pagado"] == 50000 and len(det["payments"]) == 2,
+       "tras la entrega sus pagos siguen ahí y queda como entregada")
+    ok(round(get("/admin/stats").json()["total_entregado"]) == 5040000 + 51500, "la tarjeta Entregado suma la entrega")
+    pago_carla = det["payments"][0]["_id"]
+    ok(requests.delete(f"{API}/admin/payments/{pago_carla}", headers=h, timeout=30).status_code == 400,
+       "no se pueden borrar pagos de un ciclo ya entregado")
+    r = get(f"/admin/export/comprobante/{carla}")
+    ok(r.status_code == 200 and r.content[:4] == b"%PDF", "comprobante de entrega en PDF")
+    ok(get(f"/admin/export/comprobante/{beto}").status_code == 400, "sin entrega no hay comprobante")
 
     # Retiro anticipado: sin intereses, queda retirado y no paga más
     r = post("/admin/mark-delivered", json={"participante_id": ana, "tipo": "anticipado"})
@@ -191,12 +231,18 @@ def reglas_2027(h):
     ciclo = db.delivery_cycles.find_one({"participante_id": ana})
     ok(ciclo["tipo_entrega"] == "anticipado" and ciclo["payments_snapshot"][0]["medio"] == "transferencia",
        "el historial guarda el tipo de entrega y el medio de cada pago")
-    ok(post(f"/admin/participants/{ana}/reactivar").status_code == 200 and pagar(ana).status_code == 200,
-       "al reactivarla puede volver a pagar")
+    ok(post("/admin/deshacer-entrega", json={"participante_id": ana, "anio": anio_ciclo, "confirmacion": "no"}).status_code == 400,
+       "deshacer entrega pide escribir DESHACER")
+    ok(post("/admin/deshacer-entrega", json={"participante_id": ana, "anio": anio_ciclo, "confirmacion": "DESHACER"}).status_code == 200
+       and pagar(ana).status_code == 200,
+       "al deshacer la entrega vuelve a quedar por entregar y puede pagar")
+    ok(db.delivery_cycles.count_documents({"participante_id": ana}) == 0, "deshacer borra el registro de esa entrega")
 
     # Estadísticas por estado
-    post(f"/admin/participants/{carla}/congelar")
-    ok(get("/admin/stats").json()["participantes_congelados"] == 1, "estadísticas cuentan los congelados")
+    dora = nuevo("Dora", "2004")
+    post(f"/admin/participants/{dora}/congelar")
+    st = get("/admin/stats").json()
+    ok(st["participantes_congelados"] == 1 and st["participantes_entregados"] == 2, "estadísticas cuentan congelados y entregados")
 
     # Archivar en vez de borrar
     antes = get("/admin/stats").json()
@@ -218,10 +264,85 @@ def reglas_2027(h):
        and any(p["_id"] == beto for p in get("/admin/participants").json()),
        "restaurar lo devuelve a la lista con sus pagos")
 
+    # Eliminar de verdad (pide escribir ELIMINAR)
+    eva = nuevo("Eva", "2005")
+    pagar(eva)
+    ok(post(f"/admin/participants/{eva}/eliminar", json={"confirmacion": "eliminar?"}).status_code == 400,
+       "eliminar sin escribir ELIMINAR se rechaza")
+    ok(post(f"/admin/participants/{eva}/eliminar", json={"confirmacion": "ELIMINAR"}).status_code == 200
+       and db.participants.find_one({"_id": ObjectId(eva)}) is None
+       and db.payments.count_documents({"participante_id": eva}) == 0
+       and db.inscripciones.count_documents({"participante_id": eva}) == 0,
+       "eliminar borra a la persona con sus pagos")
+    ok(db.audit_logs.find_one({"action": "delete", "entity_id": eva})["details"]["pagos_borrados"] == 1,
+       "la eliminación queda en la auditoría con lo que se borró")
+
+    ciclos_por_anio(h, anio_ciclo, carla=carla, beto=beto, ana=ana)
+
+
+def ciclos_por_anio(h, anio, carla, beto, ana):
+    """Cada año es un ciclo: al iniciar el siguiente, todo arranca en 0 y el anterior se conserva."""
+    def post(ruta, **kw):
+        return requests.post(f"{API}{ruta}", headers=h, timeout=30, **kw)
+
+    def get(ruta, **kw):
+        return requests.get(f"{API}{ruta}", headers=h, timeout=60, **kw)
+
+    antes = get("/admin/stats").json()
+    r = get("/admin/export/cierre")
+    ok(r.status_code == 200 and r.content[:4] == b"%PDF", "resumen del cierre del ciclo en PDF")
+
+    siguiente = anio + 1
+    r = post("/admin/ciclos", json={"anio": siguiente, "semanas_ciclo": 45})
+    ok(r.status_code == 200 and r.json()["inscritos"] >= 5, f"iniciar ciclo {siguiente} copia a los participantes ({r.json().get('inscritos')})")
+    ok(post("/admin/ciclos", json={"anio": siguiente}).status_code == 400, "no se puede crear dos veces el mismo ciclo")
+    ciclos = get("/admin/ciclos").json()
+    ok(ciclos[0]["anio"] == siguiente and ciclos[0]["actual"] and ciclos[0]["fecha_inicio_ciclo"].startswith(f"{siguiente}-01-0"),
+       f"el ciclo nuevo queda como actual y empieza el primer lunes ({ciclos[0]['fecha_inicio_ciclo']})")
+
+    nuevo = get("/admin/stats").json()
+    ok(nuevo["anio"] == siguiente and nuevo["total_recaudado"] == 0 and nuevo["total_entregado"] == 0,
+       "el ciclo nuevo arranca en 0")
+    viejo = get("/admin/stats", params={"anio": anio}).json()
+    ok(viejo["total_recaudado"] == antes["total_recaudado"] and viejo["total_entregado"] == antes["total_entregado"],
+       "el año anterior se sigue viendo igual (recaudado y entregado)")
+    lista_vieja = {p["_id"]: p for p in get("/admin/participants", params={"anio": anio}).json()}
+    ok(lista_vieja[carla]["estado"] == "entregado", "en el año anterior se ve quién ya recibió")
+
+    # La cuota puede cambiar en el nuevo ciclo aunque tenga pagos en el anterior
+    r = requests.put(f"{API}/admin/participants/{carla}", headers=h, timeout=30, json={"nombre": "Carla", "cuota_semanal": 20000})
+    ok(r.status_code == 200, "en el ciclo nuevo se puede cambiar la cuota")
+    lista = {p["_id"]: p for p in get("/admin/participants").json()}
+    ok(lista[carla]["cuota_semanal"] == 20000 and lista[carla]["estado"] == "activo" and lista[carla]["total_pagado"] == 0,
+       "en el ciclo nuevo la persona arranca activa, en 0 y con su nueva cuota")
+    lista_vieja = {p["_id"]: p for p in get("/admin/participants", params={"anio": anio}).json()}
+    ok(lista_vieja[carla]["cuota_semanal"] == 10000, "la cuota del año anterior no cambia")
+
+    r = post("/admin/payments", json={"participante_id": carla, "monto": 20000, "fecha": f"{siguiente}-01-09"})
+    ok(r.status_code == 200 and r.json()["anio"] == siguiente, "los pagos nuevos van al ciclo actual")
+    r = post("/admin/payments", json={"participante_id": beto, "monto": 5000, "anio": anio})
+    ok(r.status_code == 200 and r.json()["anio"] == anio, "todavía se puede registrar un pago atrasado del año anterior")
+    ok(post("/admin/payments", json={"participante_id": carla, "monto": 1000, "anio": anio}).status_code == 400,
+       "al año anterior de quien ya recibió no se le registran pagos")
+
+    # Quitar del ciclo a quien no sigue, e inscribirlo de nuevo
+    ok(post(f"/admin/participants/{ana}/quitar-del-ciclo").status_code == 200
+       and all(p["_id"] != ana for p in get("/admin/participants").json()),
+       "quitar del ciclo nuevo a quien no sigue")
+    ok(post(f"/admin/participants/{carla}/quitar-del-ciclo").status_code == 400, "no se quita a quien ya pagó en el ciclo")
+    ok(post(f"/admin/participants/{ana}/inscribir", json={"anio": siguiente, "cuota_semanal": 15000}).status_code == 200
+       and any(p["_id"] == ana and p["cuota_semanal"] == 15000 for p in get("/admin/participants").json()),
+       "inscribirlo de nuevo con otra cuota")
+    login = requests.post(f"{API}/auth/participant/login", json={"cedula": "2003"}, timeout=30).json()
+    ok(login["anio"] == siguiente and len(login["cycles"]) == 1, "el participante ve su ciclo actual y su historial de entregas")
+
 
 def fase2():
     ok(login(ADMIN, CLAVE_INICIAL).status_code == 401, "tras reiniciar, la contraseña vieja ya no sirve")
     ok(login(ADMIN, CLAVE_NUEVA).status_code == 200, "tras reiniciar, se conserva la contraseña cambiada")
+    vid = str(db.participants.find_one({"cedula": "9001"})["_id"])
+    ok(db.payments.count_documents({"participante_id": vid}) == 1 and db.inscripciones.count_documents({"participante_id": vid}) == 2,
+       "al reiniciar, la migración no duplica pagos ni inscripciones")
 
 
 def fase3():

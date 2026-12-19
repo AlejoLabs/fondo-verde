@@ -1,4 +1,4 @@
-"""Generador de PDF del Fondo de Ahorro Johana Estrada."""
+"""Generador de PDF del Fondo de Ahorro."""
 import io
 from datetime import datetime
 from reportlab.lib.pagesizes import letter, A4
@@ -66,12 +66,20 @@ def _draw_header_footer(canvas_obj, doc):
     # Header bar
     canvas_obj.setFillColor(DARK_GREEN)
     canvas_obj.rect(0, page_h - 60, page_w, 60, fill=1, stroke=0)
-    canvas_obj.setFillColor(colors.white)
-    canvas_obj.setFont("Times-Italic", 19)
-    canvas_obj.drawString(2 * cm, page_h - 33, "Fondo de Ahorro")
+    # Sello "JE"
+    cx, cy = 2 * cm + 16, page_h - 30
+    canvas_obj.setStrokeColor(GOLD)
+    canvas_obj.setLineWidth(1.2)
+    canvas_obj.circle(cx, cy, 17, stroke=1, fill=0)
+    canvas_obj.setLineWidth(0.5)
+    canvas_obj.circle(cx, cy, 14, stroke=1, fill=0)
     canvas_obj.setFillColor(GOLD)
-    canvas_obj.setFont("Times-Italic", 11)
-    canvas_obj.drawString(2 * cm, page_h - 49, "Johana Estrada")
+    canvas_obj.setFont("Times-Italic", 14)
+    canvas_obj.drawCentredString(cx, cy - 5, "JE")
+    canvas_obj.setFillColor(colors.white)
+    canvas_obj.setFont("Times-Italic", 20)
+    canvas_obj.drawString(2 * cm + 42, page_h - 37, "Fondo de Ahorro")
+    canvas_obj.setFillColor(GOLD)
     canvas_obj.rect(0, page_h - 62, page_w, 2, fill=1, stroke=0)
     canvas_obj.setFillColor(colors.white)
     canvas_obj.setFont("Helvetica", 9)
@@ -81,7 +89,7 @@ def _draw_header_footer(canvas_obj, doc):
     # Footer
     canvas_obj.setFillColor(MUTED)
     canvas_obj.setFont("Helvetica", 8)
-    canvas_obj.drawString(2 * cm, 1.5 * cm, "Fondo de Ahorro Johana Estrada - Reporte confidencial")
+    canvas_obj.drawString(2 * cm, 1.5 * cm, "Fondo de Ahorro - Reporte confidencial")
     canvas_obj.drawRightString(page_w - 2 * cm, 1.5 * cm, f"Página {doc.page}")
 
     # Bottom line
@@ -100,7 +108,7 @@ def _build_doc(buf, title):
         topMargin=2.5 * cm,
         bottomMargin=2.5 * cm,
         title=title,
-        author="Fondo de Ahorro Johana Estrada"
+        author="Fondo de Ahorro"
     )
 
 
@@ -210,7 +218,7 @@ def participants_pdf(participants, settings):
     styles = _styles()
     story = []
 
-    story.append(Paragraph("Listado de Participantes", styles["h1"]))
+    story.append(Paragraph(f"Listado de Participantes · Ciclo {settings.get('anio', '')}", styles["h1"]))
     story.append(Paragraph(
         f"Tasa anual: {settings['interes_rate'] * 100:.1f}% · "
         f"Ciclo: {settings.get('semanas_ciclo', 52)} semanas · "
@@ -256,13 +264,13 @@ def participants_pdf(participants, settings):
     return buf
 
 
-def payments_pdf(payments):
+def payments_pdf(payments, anio=None):
     buf = io.BytesIO()
-    doc = _build_doc(buf, "Pagos del Ciclo Actual - Fondo de Ahorro")
+    doc = _build_doc(buf, f"Pagos del Ciclo {anio or ''} - Fondo de Ahorro")
     styles = _styles()
     story = []
 
-    story.append(Paragraph("Pagos del Ciclo Actual", styles["h1"]))
+    story.append(Paragraph(f"Pagos del Ciclo {anio or ''}", styles["h1"]))
     total_monto = sum(p.get("monto", 0) for p in payments)
     story.append(Paragraph(
         f"{len(payments)} pagos · Total recaudado: <b>{fmt_cop(total_monto)}</b>",
@@ -313,18 +321,18 @@ def cycles_pdf(cycles):
     story.append(Paragraph("Historial de Entregas", styles["h1"]))
     total_entregado = sum(c.get("monto_entregado", 0) for c in cycles)
     story.append(Paragraph(
-        f"{len(cycles)} ciclos entregados · Total: <b>{fmt_cop(total_entregado)}</b>",
+        f"{len(cycles)} entregas · Total: <b>{fmt_cop(total_entregado)}</b>",
         styles["subtitle"]
     ))
 
-    headers = ["Fecha", "Participante", "Cédula", "Ciclo #", "Ahorrado", "Ganancia", "Entregado", "Por"]
+    headers = ["Fecha", "Participante", "Cédula", "Año", "Ahorrado", "Ganancia", "Entregado", "Por"]
     data = [headers]
     for c in cycles:
         data.append([
             fmt_date(c.get("fecha_entrega")),
             (c.get("participante", {}).get("nombre") or "-")[:20],
             c.get("participante", {}).get("cedula", "-"),
-            str(c.get("ciclo_numero", 1)),
+            str(c.get("anio") or c.get("ciclo_numero", "-")),
             fmt_cop(c.get("total_pagado", 0)),
             fmt_cop(c.get("ganancia", 0)),
             fmt_cop(c.get("monto_entregado", 0)),
@@ -493,23 +501,29 @@ def participant_statement_pdf(participant, settings):
     styles = _styles()
     story = []
 
-    story.append(Paragraph("Estado de Cuenta", styles["h1"]))
+    story.append(Paragraph(f"Estado de Cuenta · Ciclo {participant.get('anio', '')}", styles["h1"]))
     story.append(Paragraph(
         f"<b>{participant.get('nombre', '-')}</b> · Cédula: {participant.get('cedula', '-')}"
         + (f" · Tel: {participant.get('telefono')}" if participant.get('telefono') else ""),
         styles["subtitle"]
     ))
 
+    if participant.get("entregado"):
+        tipo = "Retiro anticipado (sin intereses)" if participant.get("tipo_entrega") == "anticipado" else "Entrega final"
+        story.append(Paragraph(
+            f'<font color="#8A6A1F"><b>{tipo}</b> el {fmt_date(participant.get("fecha_entrega"))} · '
+            f'Entregado: <b>{fmt_cop(participant.get("monto_entregado", 0))}</b></font>', styles["body"]))
+        story.append(Spacer(1, 10))
     story.append(_kpi_row([
         {"label": "Ahorrado", "value": fmt_cop(participant.get("total_pagado", 0)), "color": DARK_GREEN},
         {"label": f"Ganancia ({participant.get('interes_rate', settings['interes_rate'])*100:.0f}%)", "value": fmt_cop(participant.get("ganancia_final", 0)), "color": MEDIUM_GREEN},
-        {"label": "Total a Recibir", "value": fmt_cop(participant.get("total_a_recibir", 0)), "color": BROWN},
+        {"label": "Entregado" if participant.get("entregado") else "Total a Recibir", "value": fmt_cop(participant.get("total_a_recibir", 0)), "color": BROWN},
     ]))
     story.append(Spacer(1, 18))
 
     payments = participant.get("payments", [])
     if payments:
-        story.append(Paragraph(f"Pagos del Ciclo Actual ({len(payments)})", styles["h2"]))
+        story.append(Paragraph(f"Pagos del Ciclo {participant.get('anio', '')} ({len(payments)})", styles["h2"]))
         cell_style = styles["cell"]
         d = [["Fecha", "Monto", "Semanas Cubiertas", "Recibido por"]]
         for pm in payments:
@@ -538,11 +552,11 @@ def participant_statement_pdf(participant, settings):
 
     cycles = participant.get("cycles", [])
     if cycles:
-        story.append(Paragraph(f"Ciclos Anteriores ({len(cycles)})", styles["h2"]))
-        d = [["Ciclo #", "Fecha Entrega", "Ahorrado", "Ganancia", "Recibido"]]
+        story.append(Paragraph(f"Entregas ({len(cycles)})", styles["h2"]))
+        d = [["Año", "Fecha Entrega", "Ahorrado", "Ganancia", "Recibido"]]
         for c in cycles:
             d.append([
-                str(c.get("ciclo_numero", "?")),
+                str(c.get("anio") or c.get("ciclo_numero", "?")),
                 fmt_date(c.get("fecha_entrega")),
                 fmt_cop(c.get("total_pagado", 0)),
                 fmt_cop(c.get("ganancia", 0)),
@@ -556,6 +570,131 @@ def participant_statement_pdf(participant, settings):
         style.add("TEXTCOLOR", (-1, 1), (-1, -1), BROWN)
         table.setStyle(style)
         story.append(table)
+
+    doc.build(story, onFirstPage=_draw_header_footer, onLaterPages=_draw_header_footer)
+    buf.seek(0)
+    return buf
+
+
+# ============== COMPROBANTE DE ENTREGA ==============
+
+def comprobante_entrega_pdf(participant, cfg):
+    """Hoja para firmar cuando se entrega el ahorro: lo pagado, la ganancia y lo entregado."""
+    buf = io.BytesIO()
+    doc = _build_doc(buf, f"Comprobante de Entrega - {participant.get('nombre', '')}")
+    styles = _styles()
+    story = []
+    anticipado = participant.get("tipo_entrega") == "anticipado"
+
+    story.append(Paragraph(f"Comprobante de Entrega · Ciclo {participant.get('anio', '')}", styles["h1"]))
+    story.append(Paragraph(
+        ("Retiro anticipado (sin intereses)" if anticipado else "Entrega final del ahorro")
+        + f" · {fmt_date(participant.get('fecha_entrega'))}",
+        styles["subtitle"]
+    ))
+
+    datos = [
+        ["Participante", participant.get("nombre", "-")],
+        ["Cédula", participant.get("cedula") or "-"],
+        ["Código", participant.get("codigo") or "-"],
+        ["Cuota semanal", fmt_cop(participant.get("cuota_semanal", 0))],
+        ["Pagos registrados", str(len(participant.get("payments", [])))],
+        ["Total ahorrado", fmt_cop(participant.get("total_pagado", 0))],
+        [f"Ganancia ({participant.get('interes_rate', 0) * 100:.0f}%)", fmt_cop(participant.get("ganancia_final", 0))],
+        ["TOTAL ENTREGADO", fmt_cop(participant.get("total_a_recibir", 0))],
+        ["Entregado por", participant.get("entregado_por") or "-"],
+    ]
+    table = Table(datos, colWidths=[6 * cm, 11 * cm])
+    table.setStyle(TableStyle([
+        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 11),
+        ("TEXTCOLOR", (0, 0), (0, -1), MUTED),
+        ("TEXTCOLOR", (1, 0), (1, -1), TEXT_DARK),
+        ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, CREAM]),
+        ("BACKGROUND", (0, 7), (-1, 7), WARM_TAN),
+        ("FONTNAME", (0, 7), (-1, 7), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 7), (-1, 7), 14),
+        ("TEXTCOLOR", (0, 7), (-1, 7), BROWN),
+        ("BOX", (0, 0), (-1, -1), 0.5, BORDER),
+        ("TOPPADDING", (0, 0), (-1, -1), 9),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10),
+    ]))
+    story.append(table)
+    story.append(Spacer(1, 70))
+
+    firmas = Table(
+        [["_" * 34, "_" * 34],
+         [f"Recibí conforme: {participant.get('nombre', '')}", "Entregó: Fondo de Ahorro"],
+         [f"C.C. {participant.get('cedula') or ''}", ""]],
+        colWidths=[8.5 * cm, 8.5 * cm],
+    )
+    firmas.setStyle(TableStyle([
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("FONTSIZE", (0, 0), (-1, -1), 10),
+        ("TEXTCOLOR", (0, 1), (-1, -1), MUTED),
+    ]))
+    story.append(firmas)
+
+    doc.build(story, onFirstPage=_draw_header_footer, onLaterPages=_draw_header_footer)
+    buf.seek(0)
+    return buf
+
+
+# ============== CIERRE DEL CICLO ==============
+
+def cierre_ciclo_pdf(data):
+    """Resumen de la liquidación de un año: quién recibió, cuánto, cuándo y quién falta."""
+    buf = io.BytesIO()
+    anio = data.get("anio", "")
+    doc = _build_doc(buf, f"Cierre del Ciclo {anio} - Fondo de Ahorro")
+    styles = _styles()
+    story = []
+    r = data["resumen"]
+
+    story.append(Paragraph(f"Cierre del Ciclo {anio}", styles["h1"]))
+    story.append(Paragraph(
+        f"{r.get('total_participantes', 0)} participantes · entregados {r.get('participantes_entregados', 0)} · "
+        f"por entregar {r.get('participantes_por_entregar', 0)}",
+        styles["subtitle"]
+    ))
+    story.append(_kpi_row([
+        {"label": "Recaudado", "value": fmt_cop(r.get("total_recaudado", 0)), "color": DARK_GREEN},
+        {"label": "Total a entregar", "value": fmt_cop(r.get("total_a_entregar", 0)), "color": BROWN},
+    ]))
+    story.append(Spacer(1, 8))
+    story.append(_kpi_row([
+        {"label": "Ya entregado", "value": fmt_cop(r.get("total_entregado", 0)), "color": MEDIUM_GREEN},
+        {"label": "Falta por entregar", "value": fmt_cop(r.get("pendiente_por_entregar", 0)), "color": ACCENT},
+    ]))
+    story.append(Spacer(1, 16))
+
+    estados = {"entregado": "Entregado", "retirado": "Retiro antes", "congelado": "Congelado", "activo": "Por entregar"}
+    header_style = ParagraphStyle("TH", fontName="Helvetica-Bold", fontSize=8, textColor=colors.white, alignment=1, leading=10)
+    cell = ParagraphStyle("TD", fontName="Helvetica", fontSize=8, leading=10, textColor=TEXT_DARK)
+    d = [[Paragraph(t, header_style) for t in ("Participante", "Cédula", "Ahorrado", "Ganancia", "Total", "Estado", "Fecha entrega")]]
+    filas_entregadas = []
+    for p in data["participantes"]:
+        d.append([
+            Paragraph((p.get("nombre") or "-")[:30], cell),
+            p.get("cedula") or "-",
+            fmt_cop(p.get("total_pagado", 0)),
+            fmt_cop(p.get("ganancia_final", 0)),
+            fmt_cop(p.get("total_a_recibir", 0)),
+            estados.get(p.get("estado"), p.get("estado", "-")),
+            fmt_date(p.get("fecha_entrega")) if p.get("entregado") else "-",
+        ])
+        if p.get("entregado"):
+            filas_entregadas.append(len(d) - 1)
+    table = Table(d, colWidths=[4.2 * cm, 2 * cm, 2.3 * cm, 2 * cm, 2.4 * cm, 2 * cm, 2.1 * cm], repeatRows=1)
+    style = _base_table_style()
+    style.add("FONTSIZE", (0, 1), (-1, -1), 8)
+    style.add("ALIGN", (2, 1), (4, -1), "RIGHT")
+    style.add("FONTNAME", (4, 1), (4, -1), "Helvetica-Bold")
+    for fila in filas_entregadas:
+        style.add("TEXTCOLOR", (5, fila), (5, fila), MEDIUM_GREEN)
+    table.setStyle(style)
+    story.append(table)
 
     doc.build(story, onFirstPage=_draw_header_footer, onLaterPages=_draw_header_footer)
     buf.seek(0)
