@@ -336,6 +336,28 @@ def ciclos_por_anio(h, anio, carla, beto, ana):
     login = requests.post(f"{API}/auth/participant/login", json={"cedula": "2003"}, timeout=30).json()
     ok(login["anio"] == siguiente and len(login["cycles"]) == 1, "el participante ve su ciclo actual y su historial de entregas")
 
+    # Entrega con un interés distinto al del reglamento (el administrador decide)
+    det = get(f"/admin/participants/{beto}", params={"anio": anio}).json()
+    pagado, regla = det["total_pagado"], det["interes_rate"]
+    ok(post("/admin/mark-delivered", json={"participante_id": beto, "anio": anio, "tasa": 1.5}).status_code == 422,
+       "un interés mayor a 100% se rechaza")
+    antes = get("/admin/stats", params={"anio": anio}).json()
+    r = post("/admin/mark-delivered", json={"participante_id": beto, "anio": anio, "tasa": 0.15})
+    ok(r.status_code == 200 and abs(r.json()["monto_entregado"] - pagado * 1.15) < 0.01 and r.json()["tasa"] == 0.15,
+       f"entrega con interés especial del 15% ({r.json().get('monto_entregado')})")
+    det = get(f"/admin/participants/{beto}", params={"anio": anio}).json()
+    ok(det["estado"] == "entregado" and det["interes_rate"] == 0.15 and det["tasa_especial"]
+       and abs(det["total_a_recibir"] - pagado * 1.15) < 0.01,
+       "el detalle muestra lo que se entregó y que fue con interés especial")
+    despues = get("/admin/stats", params={"anio": anio}).json()
+    ok(abs(despues["total_a_entregar"] - antes["total_a_entregar"] - pagado * (0.15 - regla)) < 0.01
+       and abs(despues["total_entregado"] - antes["total_entregado"] - pagado * 1.15) < 0.01,
+       "Total a entregar y Entregado cuadran con el interés que se usó de verdad")
+    ok(db.delivery_cycles.find_one({"participante_id": beto, "anio": anio})["tasa_reglamento"] == regla,
+       "queda guardado cuál era el interés del reglamento")
+    r = get(f"/admin/export/comprobante/{beto}", params={"anio": anio})
+    ok(r.status_code == 200 and r.content[:4] == b"%PDF", "comprobante con interés especial")
+
 
 def fase2():
     ok(login(ADMIN, CLAVE_INICIAL).status_code == 401, "tras reiniciar, la contraseña vieja ya no sirve")

@@ -267,6 +267,7 @@ def completar_resumen(p: dict, ins: Optional[dict], total_pagado: float, cfg: di
         p["tipo_entrega"] = ins.get("tipo_entrega", "final")
         p["fecha_entrega"] = ins.get("fecha_entrega")
         p["monto_entregado"] = ins.get("monto_entregado")
+        p["tasa_especial"] = bool(ins.get("tasa_especial"))
         p["entregado_por"] = ins.get("entregado_por")
     p["estado"] = estado_de(p, ins if ins else None)
     return p
@@ -411,6 +412,8 @@ class MarkDeliveredRequest(BaseModel):
     tipo: Literal["final", "anticipado"] = "final"
     # Si no se envía, se calcula en el servidor (ahorro + ganancia según el tipo).
     monto_entregado: Optional[float] = Field(None, gt=0, description="El monto debe ser mayor a 0")
+    # Interés con el que se entrega (0.15 = 15%). Si no se envía, el del reglamento.
+    tasa: Optional[float] = Field(None, ge=0, le=1, description="La tasa debe estar entre 0 y 1 (ej: 0.15 = 15%)")
     anio: Optional[int] = None  # ciclo que se entrega (por defecto el actual)
 
 class DeshacerEntregaRequest(BaseModel):
@@ -1080,7 +1083,10 @@ async def mark_delivered(request: MarkDeliveredRequest, current_user: dict = Dep
 
     total_pagado = sum(p.get("monto", 0) for p in payments)
     # Retiro anticipado: sin intereses. Entrega final: 12%, o 3% si está congelado.
-    rate = 0.0 if request.tipo == "anticipado" else tasa_de(ins, cfg)
+    tasa_reglamento = 0.0 if request.tipo == "anticipado" else tasa_de(ins, cfg)
+    # El administrador puede entregar con otro interés (ej. uno más alto a algunas personas)
+    rate = request.tasa if request.tasa is not None else tasa_reglamento
+    tasa_especial = abs(rate - tasa_reglamento) > 1e-9
     ganancia = total_pagado * rate
     monto_entregado = request.monto_entregado if request.monto_entregado is not None else total_pagado + ganancia
     ahora = datetime.now(timezone.utc)
@@ -1094,6 +1100,8 @@ async def mark_delivered(request: MarkDeliveredRequest, current_user: dict = Dep
         "total_pagado": total_pagado,
         "ganancia": ganancia,
         "interes_rate_usado": rate,
+        "tasa_reglamento": tasa_reglamento,
+        "tasa_especial": tasa_especial,
         "monto_entregado": monto_entregado,
         "tipo_entrega": request.tipo,
         "estaba_congelado": bool(ins.get("congelado")),
@@ -1113,6 +1121,7 @@ async def mark_delivered(request: MarkDeliveredRequest, current_user: dict = Dep
         "monto_entregado": monto_entregado,
         "ganancia_entregada": ganancia,
         "tasa_entregada": rate,
+        "tasa_especial": tasa_especial,
         "entregado_por": current_user.get("name", "Admin"),
         "entrega_id": str(result.inserted_id),
     }})
@@ -1125,6 +1134,8 @@ async def mark_delivered(request: MarkDeliveredRequest, current_user: dict = Dep
         "monto_entregado": monto_entregado,
         "total_pagado": total_pagado,
         "tasa": rate,
+        "tasa_reglamento": tasa_reglamento,
+        "tasa_especial": tasa_especial,
         "ganancia": ganancia
     })
     mensaje = ("Retiro anticipado registrado (sin intereses)" if request.tipo == "anticipado"
@@ -1146,7 +1157,7 @@ async def deshacer_entrega(request: DeshacerEntregaRequest, current_user: dict =
     await db.inscripciones.update_one({"_id": ins["_id"]}, {
         "$set": {"entregado": False},
         "$unset": {k: "" for k in ("tipo_entrega", "fecha_entrega", "monto_entregado", "ganancia_entregada",
-                                   "tasa_entregada", "entregado_por", "entrega_id")},
+                                   "tasa_entregada", "tasa_especial", "entregado_por", "entrega_id")},
     })
     borradas = await db.delivery_cycles.delete_many({"participante_id": request.participante_id, "anio": anio})
     await log_audit("undo_deliver", "cycle", ins.get("entrega_id", ""), current_user, {

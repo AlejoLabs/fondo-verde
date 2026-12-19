@@ -24,6 +24,8 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
   const [loading, setLoading] = useState(true);
   const [showEntrega, setShowEntrega] = useState(false);
   const [tipoEntrega, setTipoEntrega] = useState('final');
+  // Interés de la entrega en % (texto del campo). null = el del reglamento
+  const [tasaPct, setTasaPct] = useState(null);
   const [confirmTextDelivery, setConfirmTextDelivery] = useState('');
   const [paymentToDelete, setPaymentToDelete] = useState(null);
   const [paymentToEdit, setPaymentToEdit] = useState(null);
@@ -121,11 +123,12 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
     setShowEntrega(false);
     setConfirmTextDelivery('');
     setTipoEntrega('final');
+    setTasaPct(null);
   };
 
   const handleEntrega = async () => {
     try {
-      await axios.post(`${API}/admin/mark-delivered`, { participante_id: participantId, tipo: tipoEntrega, anio: participant.anio });
+      await axios.post(`${API}/admin/mark-delivered`, { participante_id: participantId, tipo: tipoEntrega, anio: participant.anio, tasa: tasaEntrega });
       cerrarEntrega();
       await recargar();
     } catch (err) {
@@ -170,7 +173,12 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
     && (participant.semanas_atrasado || 0) >= (participant.semanas_congelar || 4);
 
   // Montos de la entrega según el tipo elegido
-  const tasaEntrega = tipoEntrega === 'anticipado' ? 0 : tasa;
+  const tasaReglamento = tipoEntrega === 'anticipado' ? 0 : tasa;
+  const pctTexto = tasaPct ?? String(Math.round(tasaReglamento * 10000) / 100);
+  const pctNum = parseFloat(String(pctTexto).replace(',', '.'));
+  const tasaValida = !isNaN(pctNum) && pctNum >= 0 && pctNum <= 100;
+  const tasaEntrega = tasaValida ? Math.round(pctNum * 100) / 10000 : tasaReglamento;
+  const tasaEspecial = tasaValida && Math.abs(tasaEntrega - tasaReglamento) > 1e-9;
   const gananciaEntrega = totalPagado * tasaEntrega;
   const totalEntrega = totalPagado + gananciaEntrega;
 
@@ -260,6 +268,7 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
             <p className="text-sm text-[#16213A] flex-1">
               {estado === 'retirado' ? <strong>Retiró su ahorro antes de la fecha</strong> : <strong>Ya se le entregó su ahorro</strong>}
               {' '}de {participant.anio}: {formatCOP(participant.monto_entregado ?? participant.total_a_recibir)}
+              {' '}(interés del {formatPct(tasa)}{participant.tasa_especial ? ', especial' : ''})
               {participant.fecha_entrega ? ` el ${formatDate(participant.fecha_entrega)}` : ''}
               {participant.entregado_por ? ` (por ${participant.entregado_por})` : ''}.
             </p>
@@ -483,7 +492,7 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
                           {entrega && (
                             <p className="text-xs text-[#5B6B84]">
                               Ahorró {formatCOP(entrega.total_pagado)} + ganancia {formatCOP(entrega.ganancia)}
-                              {entrega.interes_rate_usado != null ? ` (${formatPct(entrega.interes_rate_usado)})` : ''}
+                              {entrega.interes_rate_usado != null ? ` (${formatPct(entrega.interes_rate_usado)}${entrega.tasa_especial ? ', especial' : ''})` : ''}
                             </p>
                           )}
                         </>
@@ -509,19 +518,49 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
               <p className="text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Tipo de entrega</p>
               <div className="grid grid-cols-1 gap-2 mb-4">
                 <label className={`flex gap-3 p-3 rounded-xl border cursor-pointer ${tipoEntrega === 'final' ? 'border-[#13294B] bg-[#E9EEF6]' : 'border-[#E5E3DB]'}`}>
-                  <input type="radio" name="tipo" value="final" checked={tipoEntrega === 'final'} onChange={() => setTipoEntrega('final')} data-testid="tipo-final" className="mt-1" />
+                  <input type="radio" name="tipo" value="final" checked={tipoEntrega === 'final'} onChange={() => { setTipoEntrega('final'); setTasaPct(null); }} data-testid="tipo-final" className="mt-1" />
                   <span>
                     <span className="block font-bold text-[#16213A]">Entrega final del ciclo</span>
                     <span className="block text-xs text-[#5B6B84]">En la fecha de entrega. Ganancia del {formatPct(tasa)}{estado === 'congelado' ? ' (congelado)' : ''}.</span>
                   </span>
                 </label>
                 <label className={`flex gap-3 p-3 rounded-xl border cursor-pointer ${tipoEntrega === 'anticipado' ? 'border-[#13294B] bg-[#E9EEF6]' : 'border-[#E5E3DB]'}`}>
-                  <input type="radio" name="tipo" value="anticipado" checked={tipoEntrega === 'anticipado'} onChange={() => setTipoEntrega('anticipado')} data-testid="tipo-anticipado" className="mt-1" />
+                  <input type="radio" name="tipo" value="anticipado" checked={tipoEntrega === 'anticipado'} onChange={() => { setTipoEntrega('anticipado'); setTasaPct(null); }} data-testid="tipo-anticipado" className="mt-1" />
                   <span>
                     <span className="block font-bold text-[#16213A]">Retiro antes de la fecha</span>
                     <span className="block text-xs text-[#5B6B84]">La persona pide su ahorro antes. Se entrega <strong>sin intereses</strong> y no sigue pagando este ciclo.</span>
                   </span>
                 </label>
+              </div>
+
+              <div className="mb-4">
+                <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Interés con el que entregas</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    data-testid="entrega-tasa"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.1"
+                    min="0"
+                    max="100"
+                    value={pctTexto}
+                    onChange={(e) => setTasaPct(e.target.value)}
+                    className={`bg-[#F9F8F6] border text-[#16213A] rounded-xl px-4 py-3 w-32 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 ${tasaValida ? 'border-[#E5E3DB]' : 'border-[#9C3838]'}`}
+                  />
+                  <span className="text-lg font-bold text-[#16213A]">%</span>
+                  {tasaEspecial && (
+                    <button type="button" onClick={() => setTasaPct(null)} className="ml-auto text-xs font-bold text-[#13294B] underline">
+                      Volver al {formatPct(tasaReglamento)}
+                    </button>
+                  )}
+                </div>
+                <p className={`text-xs mt-2 ${tasaEspecial ? 'text-[#8A6A1F] font-medium' : 'text-[#5B6B84]'}`}>
+                  {!tasaValida
+                    ? 'Escribe un interés entre 0 y 100.'
+                    : tasaEspecial
+                    ? `Interés especial: el reglamento dice ${formatPct(tasaReglamento)}. Quedará guardado que se entregó al ${formatPct(tasaEntrega)}.`
+                    : `Es el del reglamento. Si a esta persona le entregas con otro interés, cámbialo aquí.`}
+                </p>
               </div>
 
               <div className="space-y-3 mb-5">
@@ -553,7 +592,7 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
 
               <div className="flex gap-3">
                 <button data-testid="cancel-mark-delivered" onClick={cerrarEntrega} className="flex-1 bg-[#F9F8F6] text-[#13294B] border border-[#E5E3DB] hover:bg-[#E5E3DB] rounded-xl px-6 py-3 font-bold transition-all">Cancelar</button>
-                <button data-testid="confirm-mark-delivered" onClick={handleEntrega} disabled={confirmTextDelivery !== 'ENTREGAR'} className="flex-1 bg-[#9C7A2E] text-white hover:bg-[#B08D3C] rounded-xl px-6 py-3 font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed">Confirmar Entrega</button>
+                <button data-testid="confirm-mark-delivered" onClick={handleEntrega} disabled={confirmTextDelivery !== 'ENTREGAR' || !tasaValida} className="flex-1 bg-[#9C7A2E] text-white hover:bg-[#B08D3C] rounded-xl px-6 py-3 font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed">Confirmar Entrega</button>
               </div>
             </div>
           </div>

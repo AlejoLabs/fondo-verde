@@ -35,6 +35,12 @@ def fmt_cop(amount):
     return f"$ {n:,.0f}".replace(",", ".")
 
 
+def fmt_pct(rate):
+    """0.12 -> 12%, 0.125 -> 12,5%"""
+    n = round((rate or 0) * 100, 2)
+    return f"{n:.0f}%" if n == int(n) else f"{n:.1f}%".replace(".", ",")
+
+
 def fmt_date(d):
     if not d:
         return "-"
@@ -516,7 +522,7 @@ def participant_statement_pdf(participant, settings):
         story.append(Spacer(1, 10))
     story.append(_kpi_row([
         {"label": "Ahorrado", "value": fmt_cop(participant.get("total_pagado", 0)), "color": DARK_GREEN},
-        {"label": f"Ganancia ({participant.get('interes_rate', settings['interes_rate'])*100:.0f}%)", "value": fmt_cop(participant.get("ganancia_final", 0)), "color": MEDIUM_GREEN},
+        {"label": f"Ganancia ({fmt_pct(participant.get('interes_rate', settings['interes_rate']))})", "value": fmt_cop(participant.get("ganancia_final", 0)), "color": MEDIUM_GREEN},
         {"label": "Entregado" if participant.get("entregado") else "Total a Recibir", "value": fmt_cop(participant.get("total_a_recibir", 0)), "color": BROWN},
     ]))
     story.append(Spacer(1, 18))
@@ -600,7 +606,7 @@ def comprobante_entrega_pdf(participant, cfg):
         ["Cuota semanal", fmt_cop(participant.get("cuota_semanal", 0))],
         ["Pagos registrados", str(len(participant.get("payments", [])))],
         ["Total ahorrado", fmt_cop(participant.get("total_pagado", 0))],
-        [f"Ganancia ({participant.get('interes_rate', 0) * 100:.0f}%)", fmt_cop(participant.get("ganancia_final", 0))],
+        [f"Ganancia ({fmt_pct(participant.get('interes_rate', 0))})", fmt_cop(participant.get("ganancia_final", 0))],
         ["TOTAL ENTREGADO", fmt_cop(participant.get("total_a_recibir", 0))],
         ["Entregado por", participant.get("entregado_por") or "-"],
     ]
