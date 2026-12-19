@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-const CreateParticipantModal = ({ onClose, onSuccess }) => {
+const CreateParticipantModal = ({ onClose, onSuccess, anio }) => {
   const [formData, setFormData] = useState({
     cedula: '',
     nombre: '',
@@ -24,7 +24,8 @@ const CreateParticipantModal = ({ onClose, onSuccess }) => {
         `${API}/admin/participants`,
         {
           ...formData,
-          cuota_semanal: parseFloat(formData.cuota_semanal)
+          cuota_semanal: parseFloat(formData.cuota_semanal),
+          ...(anio ? { anio } : {})
         },
         { withCredentials: true }
       );

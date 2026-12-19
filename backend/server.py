@@ -1238,6 +1238,7 @@ async def resumen_ciclo(anio: Optional[int], desde: Optional[str] = None, hasta:
         "tasa_congelado": cfg.get("tasa_congelado", 0.03),
         "semanas_ciclo": cfg.get("semanas_ciclo", 45),
         "semanas_vencidas": vencidas,
+        "semanas_congelar": cfg.get("semanas_congelar", 4),
         "fecha_inicio_ciclo": cfg.get("fecha_inicio_ciclo"),
     }
 

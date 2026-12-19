@@ -38,7 +38,7 @@ const ParticipantDashboard = () => {
           <div className="flex items-center gap-4">
             <Sello size={56} className="hidden sm:block shrink-0" />
             <div>
-            <p className="text-sm italic text-[#9C7A2E]" style={{ fontFamily: 'Georgia, serif' }}>Fondo de Ahorro Johana Estrada</p>
+            <p className="text-sm italic text-[#9C7A2E]" style={{ fontFamily: 'Georgia, serif' }}>Fondo de Ahorro{participant.anio ? ` · Ciclo ${participant.anio}` : ''}</p>
             <h1 className="text-3xl md:text-4xl font-bold text-[#13294B] mb-1" style={{ fontFamily: 'Georgia, serif' }}>
               Hola, {participant.nombre}
             </h1>
@@ -63,7 +63,7 @@ const ParticipantDashboard = () => {
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.href = url;
-              a.download = `mi_estado_cuenta_${participant.cedula}.pdf`;
+              a.download = `mi_estado_cuenta_${participant.cedula}${participant.anio ? `_${participant.anio}` : ''}.pdf`;
               a.click();
               URL.revokeObjectURL(url);
             } catch (err) {
@@ -83,8 +83,13 @@ const ParticipantDashboard = () => {
           </div>
         )}
         {participant.estado === 'retirado' && (
-          <div className="bg-[#EEF0F3] border border-[#5B6B84]/30 text-[#5B6B84] rounded-xl px-4 py-3 mb-6 text-sm">
-            Ya retiraste tu ahorro de este ciclo antes de la fecha de entrega.
+          <div className="bg-[#E4F2E8] border border-[#2E6B45]/30 text-[#2E6B45] rounded-xl px-4 py-3 mb-6 text-sm">
+            Ya retiraste tu ahorro del ciclo {participant.anio} antes de la fecha de entrega: {formatCOP(participant.total_a_recibir || 0)}.
+          </div>
+        )}
+        {participant.estado === 'entregado' && (
+          <div data-testid="aviso-entregado" className="bg-[#E4F2E8] border border-[#2E6B45]/30 text-[#2E6B45] rounded-xl px-4 py-3 mb-6 text-sm">
+            <strong>Ya recibiste tu ahorro del ciclo {participant.anio}:</strong> {formatCOP(participant.total_a_recibir || 0)}. ¡Gracias por ahorrar con nosotros!
           </div>
         )}
 
@@ -122,7 +127,7 @@ const ParticipantDashboard = () => {
             <div className="bg-[#FBF3E0] rounded-xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <DollarSign className="w-5 h-5 text-[#8A6A1F]" />
-                <p className="text-xs font-bold uppercase tracking-wider text-[#8A6A1F]">Total a Recibir</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#8A6A1F]">{participant.entregado ? 'Recibiste' : 'Total a Recibir'}</p>
               </div>
               <p data-testid="total-recibir-value" className="text-2xl font-bold text-[#8A6A1F]">
                 {formatCOP(participant.total_a_recibir || 0)}
@@ -143,7 +148,7 @@ const ParticipantDashboard = () => {
 
         <div className="bg-white border border-[#E5E3DB] rounded-2xl p-6">
           <h3 className="text-xl font-bold text-[#16213A] mb-4" style={{ fontFamily: 'Georgia, serif' }}>
-            Pagos del Ciclo Actual
+            Pagos del ciclo {participant.anio || 'actual'}
           </h3>
           
           {participant.payments && participant.payments.length > 0 ? (
@@ -192,7 +197,7 @@ const ParticipantDashboard = () => {
                 >
                   <div className="flex justify-between items-start mb-2">
                     <div>
-                      <p className="font-bold text-[#13294B]">Ciclo #{cycle.ciclo_numero}</p>
+                      <p className="font-bold text-[#13294B]">Ciclo {cycle.anio || `#${cycle.ciclo_numero}`}</p>
                       <p className="text-xs text-[#5B6B84]">Recibido el {new Date(cycle.fecha_entrega).toLocaleDateString('es-CO')}</p>
                     </div>
                     <div className="text-right">

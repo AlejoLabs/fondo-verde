@@ -1,17 +1,28 @@
 import React from 'react';
-import { Snowflake, LogOut, Archive } from 'lucide-react';
+import { Snowflake, LogOut, Archive, CheckCircle2, UserMinus } from 'lucide-react';
 
-// Estados que devuelve el backend: activo | congelado | retirado | archivado
+// Estados que devuelve el backend (por ciclo):
+// activo | congelado | entregado | retirado (retiró antes, sin intereses) | no_inscrito | archivado
 export const ESTADOS = {
+  entregado: {
+    label: 'Entregado',
+    className: 'bg-[#E4F2E8] text-[#2E6B45] border-[#2E6B45]/25',
+    Icon: CheckCircle2,
+  },
+  retirado: {
+    label: 'Retiró antes',
+    className: 'bg-[#E4F2E8] text-[#2E6B45] border-[#2E6B45]/25',
+    Icon: LogOut,
+  },
   congelado: {
     label: 'Congelado',
     className: 'bg-[#E3F0F7] text-[#1F5F7A] border-[#1F5F7A]/20',
     Icon: Snowflake,
   },
-  retirado: {
-    label: 'Retiró antes',
+  no_inscrito: {
+    label: 'No está en este ciclo',
     className: 'bg-[#EEF0F3] text-[#5B6B84] border-[#5B6B84]/20',
-    Icon: LogOut,
+    Icon: UserMinus,
   },
   archivado: {
     label: 'Archivado',

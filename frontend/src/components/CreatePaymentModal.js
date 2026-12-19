@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-const CreatePaymentModal = ({ onClose, onSuccess, participants, participanteInicial = '' }) => {
+const CreatePaymentModal = ({ onClose, onSuccess, participants, participanteInicial = '', anio }) => {
   const { user } = useAuth();
   const today = toInputDate();
   const [formData, setFormData] = useState({
@@ -105,7 +105,8 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants, participanteInic
         fecha: formData.fecha,
         encargado_id: formData.encargado_id || undefined,
         nota: formData.nota,
-        medio: formData.medio
+        medio: formData.medio,
+        ...(anio ? { anio } : {})
       });
       onSuccess();
       onClose();
@@ -132,7 +133,7 @@ const CreatePaymentModal = ({ onClose, onSuccess, participants, participanteInic
       >
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>
-            Registrar Pago
+            Registrar Pago{anio ? ` · ${anio}` : ''}
           </h2>
           <button
             data-testid="close-modal"

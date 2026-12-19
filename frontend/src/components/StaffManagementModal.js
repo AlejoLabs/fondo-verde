@@ -147,8 +147,9 @@ const StaffManagementModal = ({ onClose }) => {
 
         {staffToDelete && (
           <ConfirmDialog
-            title="Eliminar Usuario Staff"
-            message={`¿Estás seguro de eliminar a ${staffToDelete.name} (${staffToDelete.email})? Esta acción no se puede deshacer.`}
+            title="¿Seguro que quieres eliminar a este encargado?"
+            message={`¿Estás seguro de eliminar a ${staffToDelete.name} (${staffToDelete.email})? Esta acción no se puede deshacer. Sus pagos registrados se conservan.`}
+            requireText="ELIMINAR"
             confirmText="Eliminar"
             onConfirm={handleDelete}
             onCancel={() => setStaffToDelete(null)}

@@ -13,8 +13,9 @@ const EditParticipantModal = ({ participant, onClose, onSuccess }) => {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  // Regla: la cuota es fija durante el ciclo. Solo se puede cambiar si aún no tiene pagos.
-  const cuotaBloqueada = (participant.payments?.length || 0) > 0;
+  // Regla: la cuota es fija durante el ciclo (año). Solo se puede cambiar si aún no tiene pagos en ese año.
+  const inscrito = participant.inscrito !== false;
+  const cuotaBloqueada = !inscrito || (participant.payments?.length || 0) > 0;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -23,7 +24,7 @@ const EditParticipantModal = ({ participant, onClose, onSuccess }) => {
     try {
       await axios.put(`${API}/admin/participants/${participant._id}`, {
         nombre: formData.nombre,
-        ...(cuotaBloqueada ? {} : { cuota_semanal: parseFloat(formData.cuota_semanal) }),
+        ...(cuotaBloqueada ? {} : { cuota_semanal: parseFloat(formData.cuota_semanal), anio: participant.anio }),
         telefono: formData.telefono,
         ...(formData.cedula.trim() ? { cedula: formData.cedula.trim() } : {})
       });
@@ -70,9 +71,11 @@ const EditParticipantModal = ({ participant, onClose, onSuccess }) => {
             <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">Cuota Semanal *</label>
             <input data-testid="edit-input-cuota" type="number" step="0.01" min="1" required disabled={cuotaBloqueada} value={formData.cuota_semanal} onChange={(e) => setFormData({ ...formData, cuota_semanal: e.target.value })} className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] disabled:opacity-60 disabled:cursor-not-allowed" />
             <p className="text-xs text-[#8A6A1F] mt-2">
-              {cuotaBloqueada
-                ? 'La cuota es fija durante todo el ciclo: no se puede cambiar porque ya tiene pagos registrados.'
-                : 'La cuota queda fija una vez se registre el primer pago.'}
+              {!inscrito
+                ? `No está inscrito en ${participant.anio}: la cuota se define al inscribirlo.`
+                : cuotaBloqueada
+                ? `Cuota de ${participant.anio}: es fija porque ya tiene pagos en ese año. En el próximo ciclo la puedes cambiar.`
+                : `Cuota de ${participant.anio}: queda fija cuando se registre el primer pago de ese año.`}
             </p>
           </div>
           <div>

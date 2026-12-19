@@ -70,7 +70,6 @@ export const PanelMarca = () => (
     >
       <Sello size={170} className="rounded-full" />
       <p className="mt-8 text-5xl italic" style={{ fontFamily: 'Georgia, serif', color: CREMA }}>Fondo de Ahorro</p>
-      <p className="mt-3 text-2xl italic" style={{ fontFamily: 'Georgia, serif', color: DORADO }}>Johana Estrada</p>
       <div className="flex items-center gap-3 mt-6" aria-hidden="true">
         <span className="block w-20 h-px" style={{ background: DORADO }} />
         <span className="block w-2.5 h-2.5 rotate-45" style={{ background: DORADO }} />
@@ -84,9 +83,6 @@ export const PanelMarca = () => (
 export const MarcaMini = () => (
   <div className="flex items-center gap-3">
     <Sello size={44} />
-    <div className="leading-tight">
-      <p className="text-lg italic text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>Fondo de Ahorro</p>
-      <p className="text-sm italic text-[#9C7A2E]" style={{ fontFamily: 'Georgia, serif' }}>Johana Estrada</p>
-    </div>
+    <p className="text-lg italic text-[#13294B] leading-tight" style={{ fontFamily: 'Georgia, serif' }}>Fondo de Ahorro</p>
   </div>
 );

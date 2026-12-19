@@ -11,7 +11,7 @@ const SEVERIDAD_STYLES = {
   grave: { bg: 'bg-[#9C3838]', text: 'text-white', label: 'Muy atrasado' }
 };
 
-const LatePaymentsModal = ({ onClose }) => {
+const LatePaymentsModal = ({ onClose, anio }) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [minSemanas, setMinSemanas] = useState(1);
@@ -20,14 +20,14 @@ const LatePaymentsModal = ({ onClose }) => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API}/admin/atrasados`, { params: { min_semanas: minSemanas } });
+      const res = await axios.get(`${API}/admin/atrasados`, { params: { min_semanas: minSemanas, anio } });
       setData(res.data);
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, [minSemanas]);
+  }, [minSemanas, anio]);
 
   useEffect(() => {
     load();

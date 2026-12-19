@@ -59,10 +59,7 @@ const Login = () => {
             <h1 className="text-4xl md:text-5xl italic text-[#13294B]" style={{ fontFamily: 'Georgia, serif' }}>
               Fondo de Ahorro
             </h1>
-            <p className="text-2xl italic text-[#9C7A2E] mt-1 mb-3" style={{ fontFamily: 'Georgia, serif' }}>
-              Johana Estrada
-            </p>
-            <p className="text-base font-medium text-[#5B6B84]">
+            <p className="text-base font-medium text-[#5B6B84] mt-3">
               Ahorra con confianza, recibe con seguridad
             </p>
           </div>
