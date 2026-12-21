@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import axios from 'axios';
+import { API } from '../utils/api';
 
 const AuthContext = createContext();
 
@@ -11,7 +12,6 @@ export const useAuth = () => {
   return context;
 };
 
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 // Configure axios to always send the httpOnly session cookie.
 // The session lives only in the httpOnly cookie set by the backend
@@ -22,6 +22,7 @@ axios.defaults.withCredentials = true;
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sesionPerdida, setSesionPerdida] = useState(false);
 
   const checkAuth = useCallback(async () => {
     try {
@@ -38,11 +39,27 @@ export const AuthProvider = ({ children }) => {
     checkAuth();
   }, [checkAuth]);
 
+  // Si el servidor ya no reconoce la sesión, se vuelve al login con un aviso
+  useEffect(() => {
+    const id = axios.interceptors.response.use(
+      (r) => r,
+      (error) => {
+        if (error.response?.status === 401 && !(error.config?.url || '').includes('/auth/')) {
+          setSesionPerdida(true);
+          setUser(false);
+        }
+        return Promise.reject(error);
+      }
+    );
+    return () => axios.interceptors.response.eject(id);
+  }, []);
+
   const adminLogin = useCallback(async (email, password) => {
     const { data } = await axios.post(
       `${API}/auth/admin/login`,
       { email, password }
     );
+    setSesionPerdida(false);
     setUser(data);
     return data;
   }, []);
@@ -65,8 +82,8 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const contextValue = useMemo(
-    () => ({ user, loading, adminLogin, participantLogin, logout, setUser }),
-    [user, loading, adminLogin, participantLogin, logout]
+    () => ({ user, loading, sesionPerdida, adminLogin, participantLogin, logout, setUser }),
+    [user, loading, sesionPerdida, adminLogin, participantLogin, logout]
   );
 
   return (

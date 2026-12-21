@@ -3,8 +3,7 @@ import axios from 'axios';
 import { X, Trash2, Key, UserPlus } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 import CreateStaffModal from './CreateStaffModal';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from '../utils/api';
 
 const StaffManagementModal = ({ onClose }) => {
   const [staff, setStaff] = useState([]);

@@ -1,6 +1,5 @@
 import axios from 'axios';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from './api';
 
 // Descarga un PDF del backend (con la sesión del usuario) y lo guarda con el nombre dado.
 export const descargarPDF = async (ruta, nombre, params = {}) => {

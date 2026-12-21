@@ -2,8 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { X, Settings as SettingsIcon, CalendarPlus } from 'lucide-react';
 import { errorDe } from '../utils/descargar';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from '../utils/api';
 
 const inputCls = 'bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B]';
 const labelCls = 'block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2';
