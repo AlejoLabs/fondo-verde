@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { X } from 'lucide-react';
 import { formatCOP, toInputDate } from '../utils/format';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from '../utils/api';
 
 const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
   const fechaInicial = toInputDate(payment.fecha);

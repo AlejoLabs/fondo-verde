@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { X } from 'lucide-react';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from '../utils/api';
 
 const ChangeMyPasswordModal = ({ onClose }) => {
   const [formData, setFormData] = useState({

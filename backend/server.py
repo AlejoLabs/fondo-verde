@@ -429,7 +429,9 @@ class CambioEstadoRequest(BaseModel):
 async def admin_login(request: Request, payload: AdminLoginRequest, response: Response):
     email = payload.email.lower()
     user = await db.users.find_one({"email": email})
-    if not user or not verify_password(payload.password, user["password_hash"]):
+    # El teclado del celular a veces agrega un espacio al final de la contraseña
+    claves = {payload.password, payload.password.strip()}
+    if not user or not any(verify_password(c, user["password_hash"]) for c in claves):
         raise HTTPException(status_code=401, detail="Credenciales inválidas")
     
     user_id = str(user["_id"])
@@ -617,7 +619,7 @@ async def listar_ciclos(current_user: dict = Depends(get_current_user)):
 @api_router.post("/admin/ciclos")
 async def nuevo_ciclo(request: NuevoCicloRequest, current_user: dict = Depends(get_current_user)):
     """Inicia un ciclo nuevo (ej. 2027): pasa a ser el actual y, si se pide, inscribe a los del ciclo anterior."""
-    requiere_admin(current_user, "Solo administradores pueden iniciar un ciclo")
+    requiere_staff(current_user)
     anio_query(request.anio)
     if await db.ciclos.find_one({"anio": request.anio}):
         raise HTTPException(status_code=400, detail=f"El ciclo {request.anio} ya existe")
@@ -806,8 +808,8 @@ async def update_participant(participant_id: str, request: UpdateParticipantRequ
 
 async def _cambiar_estado(participant_id: str, current_user: dict, cambios: dict, accion: str,
                           motivo: Optional[str] = None, validar=None):
-    """Archivar / restaurar (aplica a la persona en todos los años). Solo admin, queda en auditoría."""
-    requiere_admin(current_user, "Solo administradores pueden cambiar el estado de un participante")
+    """Archivar / restaurar (aplica a la persona en todos los años). Queda en auditoría."""
+    requiere_staff(current_user)
     participant = await buscar_participante(participant_id)
     if validar:
         validar(participant)
@@ -819,8 +821,8 @@ async def _cambiar_estado(participant_id: str, current_user: dict, cambios: dict
 
 async def _cambiar_inscripcion(participant_id: str, anio: Optional[int], current_user: dict, cambios: dict,
                                accion: str, motivo: Optional[str] = None, validar=None):
-    """Congelar / descongelar en un ciclo. Solo admin, queda en auditoría."""
-    requiere_admin(current_user, "Solo administradores pueden cambiar el estado de un participante")
+    """Congelar / descongelar en un ciclo. Queda en auditoría."""
+    requiere_staff(current_user)
     participant = await buscar_participante(participant_id)
     anio = anio_query(anio) or await anio_actual()
     ins = await inscripcion(participant_id, anio)
@@ -854,7 +856,7 @@ async def restaurar_participant(participant_id: str, current_user: dict = Depend
 @api_router.post("/admin/participants/{participant_id}/eliminar")
 async def eliminar_participant(participant_id: str, body: ConfirmacionRequest, current_user: dict = Depends(get_current_user)):
     """Borra para siempre a la persona con todos sus pagos, inscripciones y entregas."""
-    requiere_admin(current_user, "Solo administradores pueden eliminar participantes")
+    requiere_staff(current_user)
     if body.confirmacion.strip().upper() != "ELIMINAR":
         raise HTTPException(status_code=400, detail="Para eliminar escribe la palabra ELIMINAR")
     participant = await buscar_participante(participant_id)
@@ -908,7 +910,7 @@ async def inscribir_participant(participant_id: str, body: InscribirRequest, cur
 @api_router.post("/admin/participants/{participant_id}/quitar-del-ciclo")
 async def quitar_del_ciclo(participant_id: str, anio: Optional[int] = None, current_user: dict = Depends(get_current_user)):
     """Saca a la persona de un ciclo en el que no va a participar (solo si no tiene pagos en ese ciclo)."""
-    requiere_admin(current_user, "Solo administradores pueden quitar participantes de un ciclo")
+    requiere_staff(current_user)
     participant = await buscar_participante(participant_id)
     anio = anio_query(anio) or await anio_actual()
     ins = await inscripcion(participant_id, anio)
@@ -1051,7 +1053,7 @@ async def delete_payment(payment_id: str, current_user: dict = Depends(get_curre
 async def mark_delivered(request: MarkDeliveredRequest, current_user: dict = Depends(get_current_user)):
     """Registra la entrega del ahorro de un ciclo. Los pagos NO se borran: la persona queda
     marcada como entregada en ese año y se sigue viendo lo que pagó y lo que recibió."""
-    requiere_admin(current_user, "Solo administradores pueden marcar entrega")
+    requiere_staff(current_user)
     participant = await buscar_participante(request.participante_id)
     if participant.get("archivado"):
         raise HTTPException(status_code=400, detail="El participante está archivado. Restáuralo antes de registrar una entrega.")
@@ -1146,7 +1148,7 @@ async def mark_delivered(request: MarkDeliveredRequest, current_user: dict = Dep
 @api_router.post("/admin/deshacer-entrega")
 async def deshacer_entrega(request: DeshacerEntregaRequest, current_user: dict = Depends(get_current_user)):
     """Para cuando se registró una entrega por error: la persona vuelve a quedar por entregar."""
-    requiere_admin(current_user, "Solo administradores pueden deshacer una entrega")
+    requiere_staff(current_user)
     if request.confirmacion.strip().upper() != "DESHACER":
         raise HTTPException(status_code=400, detail="Para deshacer la entrega escribe la palabra DESHACER")
     participant = await buscar_participante(request.participante_id)
@@ -1283,7 +1285,7 @@ async def get_admin_settings(current_user: dict = Depends(get_current_user), ani
 
 @api_router.put("/admin/settings")
 async def update_settings(request: UpdateSettingsRequest, current_user: dict = Depends(get_current_user)):
-    requiere_admin(current_user, "Solo administradores pueden cambiar configuración")
+    requiere_staff(current_user)
     if request.interes_rate < 0 or request.interes_rate > 1:
         raise HTTPException(status_code=400, detail="La tasa debe estar entre 0 y 1 (ej: 0.12 = 12%)")
     anio = (await config_ciclo(anio_query(request.anio)))["anio"]

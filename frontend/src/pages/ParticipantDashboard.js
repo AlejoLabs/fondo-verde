@@ -4,8 +4,7 @@ import axios from 'axios';
 import { TrendingUp, Calendar, DollarSign, LogOut, FileDown } from 'lucide-react';
 import { formatCOP, formatDateShort, formatPct } from '../utils/format';
 import { Sello } from '../components/Marca';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from '../utils/api';
 
 const ParticipantDashboard = () => {
   const location = useLocation();

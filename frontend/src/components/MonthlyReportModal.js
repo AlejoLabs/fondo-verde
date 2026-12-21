@@ -2,8 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { X, FileText, Download } from 'lucide-react';
 import { formatCOP } from '../utils/format';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from '../utils/api';
 
 const MONTHS = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',

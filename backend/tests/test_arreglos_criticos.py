@@ -358,6 +358,47 @@ def ciclos_por_anio(h, anio, carla, beto, ana):
     r = get(f"/admin/export/comprobante/{beto}", params={"anio": anio})
     ok(r.status_code == 200 and r.content[:4] == b"%PDF", "comprobante con interés especial")
 
+    permisos_staff(h, anio, carla)
+
+
+def permisos_staff(h, anio, participante):
+    """El staff hace todo menos manejar usuarios y ver la auditoría."""
+    r = requests.post(f"{API}/admin/staff", headers=h, timeout=30,
+                      json={"email": "staff@prueba.com", "password": "clave-staff-1", "name": "Staff"})
+    ok(r.status_code == 200, "el administrador crea un usuario staff")
+    staff_id = r.json()["_id"]
+    r = login("Staff@Prueba.com", "clave-staff-1 ")
+    ok(r.status_code == 200, "el staff entra aunque el celular ponga mayúsculas en el correo o un espacio al final")
+    hs = {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    def post(ruta, **kw):
+        return requests.post(f"{API}{ruta}", headers=hs, timeout=30, **kw)
+
+    r = post("/admin/participants", json={"nombre": "Del Staff", "cedula": "3001", "cuota_semanal": 10000, "anio": anio})
+    pid = r.json()["_id"]
+    post("/admin/payments", json={"participante_id": pid, "monto": 10000, "anio": anio})
+    ok(post(f"/admin/participants/{pid}/congelar", params={"anio": anio}).status_code == 200
+       and post(f"/admin/participants/{pid}/descongelar", params={"anio": anio}).status_code == 200, "el staff congela y descongela")
+    r = post("/admin/mark-delivered", json={"participante_id": pid, "anio": anio, "tasa": 0.15})
+    ok(r.status_code == 200 and abs(r.json()["monto_entregado"] - 11500) < 0.01, "el staff registra entregas")
+    ok(db.delivery_cycles.find_one({"participante_id": pid})["entregado_por"] == "Staff", "queda guardado que la entrega la hizo el staff")
+    ok(post("/admin/deshacer-entrega", json={"participante_id": pid, "anio": anio, "confirmacion": "DESHACER"}).status_code == 200,
+       "el staff deshace entregas")
+    ok(post(f"/admin/participants/{pid}/archivar").status_code == 200 and post(f"/admin/participants/{pid}/restaurar").status_code == 200,
+       "el staff archiva y restaura")
+    ok(post(f"/admin/participants/{pid}/eliminar", json={"confirmacion": "ELIMINAR"}).status_code == 200, "el staff elimina participantes")
+    cfg = requests.get(f"{API}/admin/settings", headers=hs, params={"anio": anio}, timeout=30).json()
+    r = requests.put(f"{API}/admin/settings", headers=hs, timeout=30, json={"anio": anio, "interes_rate": cfg["interes_rate"]})
+    ok(r.status_code == 200, "el staff cambia la configuración del ciclo")
+
+    ok(post("/admin/staff", json={"email": "otro@prueba.com", "password": "clave-otro-1", "name": "Otro"}).status_code == 403,
+       "el staff NO crea usuarios")
+    ok(requests.get(f"{API}/admin/staff", headers=hs, timeout=30).status_code == 403, "el staff NO ve la lista de usuarios")
+    ok(requests.put(f"{API}/admin/staff/{staff_id}/password", headers=hs, timeout=30, json={"new_password": "otra-clave-1"}).status_code == 403
+       and requests.delete(f"{API}/admin/staff/{staff_id}", headers=hs, timeout=30).status_code == 403,
+       "el staff NO cambia contraseñas ni elimina usuarios")
+    ok(requests.get(f"{API}/admin/audit-logs", headers=hs, timeout=30).status_code == 403, "el staff NO ve la auditoría")
+
 
 def fase2():
     ok(login(ADMIN, CLAVE_INICIAL).status_code == 401, "tras reiniciar, la contraseña vieja ya no sirve")

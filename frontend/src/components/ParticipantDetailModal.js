@@ -4,7 +4,6 @@ import {
   X, Trash2, Edit2, DollarSign, Plus, Archive, UserCog, FileDown, Snowflake, Sun, RotateCcw, AlertTriangle, Landmark,
   CheckCircle2, Undo2, FileSignature, UserMinus, UserPlus, History,
 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
 import ConfirmDialog from './ConfirmDialog';
 import EditPaymentModal from './EditPaymentModal';
 import CreatePaymentModal from './CreatePaymentModal';
@@ -12,14 +11,11 @@ import EditParticipantModal from './EditParticipantModal';
 import EstadoBadge from './EstadoBadge';
 import { formatCOP, formatDate, formatPct } from '../utils/format';
 import { descargarPDF, errorDe } from '../utils/descargar';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from '../utils/api';
 
 const btnBase = 'flex-1 min-w-[180px] rounded-xl px-5 py-3 font-bold transition-all flex items-center justify-center gap-2';
 
 const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
-  const { user } = useAuth();
-  const esAdmin = user?.role === 'admin';
   const [participant, setParticipant] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showEntrega, setShowEntrega] = useState(false);
@@ -294,11 +290,9 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
               <strong> congelarlo</strong> (ya no paga y gana el {formatPct(participant.tasa_congelado ?? 0.03)}).
               Mientras no lo congeles, puede seguir pagando normalmente.
             </p>
-            {esAdmin && (
-              <button onClick={() => setAccion('congelar')} className="bg-[#13294B] text-white hover:bg-[#1E3A66] rounded-xl px-4 py-2 text-sm font-bold flex items-center gap-2">
-                <Snowflake className="w-4 h-4" /> Congelar
-              </button>
-            )}
+            <button onClick={() => setAccion('congelar')} className="bg-[#13294B] text-white hover:bg-[#1E3A66] rounded-xl px-4 py-2 text-sm font-bold flex items-center gap-2">
+              <Snowflake className="w-4 h-4" /> Congelar
+            </button>
           </div>
         )}
         {estado === 'congelado' && (
@@ -361,7 +355,7 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
               <Plus className="w-5 h-5" /> Registrar Pago
             </button>
           )}
-          {esAdmin && totalPagado > 0 && (estado === 'activo' || estado === 'congelado') && (
+          {totalPagado > 0 && (estado === 'activo' || estado === 'congelado') && (
             <button data-testid="btn-mark-delivered" onClick={() => setShowEntrega(true)} className={`${btnBase} bg-[#9C7A2E] text-white hover:bg-[#B08D3C]`}>
               <DollarSign className="w-5 h-5" /> Registrar Entrega
             </button>
@@ -380,42 +374,40 @@ const ParticipantDetailModal = ({ participantId, anio, onClose, onUpdate }) => {
           )}
         </div>
 
-        {esAdmin && (
-          <div className="flex flex-wrap gap-2 mb-6 pt-4 border-t border-[#E5E3DB]">
-            {estado === 'activo' && !debeCongelarse && (
-              <button data-testid="btn-congelar" onClick={() => setAccion('congelar')} className={`${btnBase} bg-[#E3F0F7] text-[#1F5F7A] hover:bg-[#D2E6F1] border border-[#1F5F7A]/20`}>
-                <Snowflake className="w-5 h-5" /> Congelar
-              </button>
-            )}
-            {estado === 'congelado' && (
-              <button data-testid="btn-descongelar" onClick={() => setAccion('descongelar')} className={`${btnBase} bg-[#F9F8F6] text-[#13294B] hover:bg-[#E5E3DB] border border-[#E5E3DB]`}>
-                <Sun className="w-5 h-5" /> Descongelar
-              </button>
-            )}
-            {entregado && (
-              <button data-testid="btn-deshacer-entrega" onClick={() => setAccion('deshacer')} className={`${btnBase} bg-[#F9F8F6] text-[#8A6A1F] hover:bg-[#FBF3E0] border border-[#8A6A1F]/30`}>
-                <Undo2 className="w-5 h-5" /> Deshacer entrega
-              </button>
-            )}
-            {participant.inscrito && numPagos === 0 && !entregado && estado !== 'archivado' && (
-              <button data-testid="btn-quitar-ciclo" onClick={() => setAccion('quitar')} className={`${btnBase} bg-[#F9F8F6] text-[#5B6B84] hover:bg-[#EEF0F3] border border-[#E5E3DB]`}>
-                <UserMinus className="w-5 h-5" /> Quitar del ciclo {participant.anio}
-              </button>
-            )}
-            {estado === 'archivado' ? (
-              <button data-testid="btn-restaurar" onClick={() => setAccion('restaurar')} className={`${btnBase} bg-[#13294B] text-white hover:bg-[#1E3A66]`}>
-                <RotateCcw className="w-5 h-5" /> Restaurar
-              </button>
-            ) : (
-              <button data-testid="btn-archivar" onClick={() => setAccion('archivar')} className={`${btnBase} bg-[#F1EFEA] text-[#6B6457] hover:bg-[#E6E2D8] border border-[#6B6457]/20`}>
-                <Archive className="w-5 h-5" /> Archivar
-              </button>
-            )}
-            <button data-testid="btn-eliminar" onClick={() => setAccion('eliminar')} className={`${btnBase} bg-white text-[#9C3838] hover:bg-[#FBEAE9] border border-[#9C3838]/40`}>
-              <Trash2 className="w-5 h-5" /> Eliminar
+        <div className="flex flex-wrap gap-2 mb-6 pt-4 border-t border-[#E5E3DB]">
+          {estado === 'activo' && !debeCongelarse && (
+            <button data-testid="btn-congelar" onClick={() => setAccion('congelar')} className={`${btnBase} bg-[#E3F0F7] text-[#1F5F7A] hover:bg-[#D2E6F1] border border-[#1F5F7A]/20`}>
+              <Snowflake className="w-5 h-5" /> Congelar
             </button>
-          </div>
-        )}
+          )}
+          {estado === 'congelado' && (
+            <button data-testid="btn-descongelar" onClick={() => setAccion('descongelar')} className={`${btnBase} bg-[#F9F8F6] text-[#13294B] hover:bg-[#E5E3DB] border border-[#E5E3DB]`}>
+              <Sun className="w-5 h-5" /> Descongelar
+            </button>
+          )}
+          {entregado && (
+            <button data-testid="btn-deshacer-entrega" onClick={() => setAccion('deshacer')} className={`${btnBase} bg-[#F9F8F6] text-[#8A6A1F] hover:bg-[#FBF3E0] border border-[#8A6A1F]/30`}>
+              <Undo2 className="w-5 h-5" /> Deshacer entrega
+            </button>
+          )}
+          {participant.inscrito && numPagos === 0 && !entregado && estado !== 'archivado' && (
+            <button data-testid="btn-quitar-ciclo" onClick={() => setAccion('quitar')} className={`${btnBase} bg-[#F9F8F6] text-[#5B6B84] hover:bg-[#EEF0F3] border border-[#E5E3DB]`}>
+              <UserMinus className="w-5 h-5" /> Quitar del ciclo {participant.anio}
+            </button>
+          )}
+          {estado === 'archivado' ? (
+            <button data-testid="btn-restaurar" onClick={() => setAccion('restaurar')} className={`${btnBase} bg-[#13294B] text-white hover:bg-[#1E3A66]`}>
+              <RotateCcw className="w-5 h-5" /> Restaurar
+            </button>
+          ) : (
+            <button data-testid="btn-archivar" onClick={() => setAccion('archivar')} className={`${btnBase} bg-[#F1EFEA] text-[#6B6457] hover:bg-[#E6E2D8] border border-[#6B6457]/20`}>
+              <Archive className="w-5 h-5" /> Archivar
+            </button>
+          )}
+          <button data-testid="btn-eliminar" onClick={() => setAccion('eliminar')} className={`${btnBase} bg-white text-[#9C3838] hover:bg-[#FBEAE9] border border-[#9C3838]/40`}>
+            <Trash2 className="w-5 h-5" /> Eliminar
+          </button>
+        </div>
 
         {participant.inscrito && (
           <div>

@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { LogIn, User } from 'lucide-react';
+import { LogIn, User, Eye, EyeOff } from 'lucide-react';
 import { PanelMarca, Sello } from '../components/Marca';
 
 const Login = () => {
-  const [loginType, setLoginType] = useState('participant');
   const [cedula, setCedula] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { adminLogin, participantLogin } = useAuth();
+  const [verClave, setVerClave] = useState(false);
+  const { adminLogin, participantLogin, sesionPerdida } = useAuth();
+  const [loginType, setLoginType] = useState(sesionPerdida ? 'admin' : 'participant');
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -26,15 +27,21 @@ const Login = () => {
           setLoading(false);
           return;
         }
-        const data = await participantLogin(cedula);
+        const data = await participantLogin(cedula.trim());
         navigate('/participant', { state: { participant: data } });
       } else {
-        await adminLogin(email, password);
+        await adminLogin(email.trim(), password);
         navigate('/admin');
       }
     } catch (err) {
       const detail = err.response?.data?.detail;
-      if (typeof detail === 'string') {
+      if (!err.response) {
+        setError('No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.');
+      } else if (err.response.status === 429) {
+        setError('Demasiados intentos. Espera un minuto y vuelve a intentar.');
+      } else if (loginType === 'admin' && err.response.status === 401) {
+        setError('Correo o contraseña incorrectos. Toca el ojo para ver la contraseña: el celular puede estar poniendo una guardada que ya no sirve.');
+      } else if (typeof detail === 'string') {
         setError(detail);
       } else if (Array.isArray(detail)) {
         setError(detail.map(e => e.msg || JSON.stringify(e)).join(' '));
@@ -92,6 +99,12 @@ const Login = () => {
               </button>
             </div>
 
+            {sesionPerdida && !error && (
+              <div data-testid="aviso-sesion" className="bg-[#FBF3E0] border border-[#8A6A1F]/40 text-[#8A6A1F] rounded-xl px-4 py-3 text-sm font-medium mb-4">
+                Tu sesión se cerró. Vuelve a ingresar.
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-4">
               {loginType === 'participant' ? (
                 <div>
@@ -101,6 +114,7 @@ const Login = () => {
                   <input
                     data-testid="input-cedula"
                     type="text"
+                    inputMode="numeric"
                     value={cedula}
                     onChange={(e) => setCedula(e.target.value)}
                     className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
@@ -116,6 +130,9 @@ const Login = () => {
                     <input
                       data-testid="input-email"
                       type="email"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
@@ -126,14 +143,29 @@ const Login = () => {
                     <label className="block text-sm font-bold uppercase tracking-wider text-[#5B6B84] mb-2">
                       Contraseña
                     </label>
-                    <input
-                      data-testid="input-password"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl px-4 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
-                      placeholder="••••••••"
-                    />
+                    <div className="relative">
+                      <input
+                        data-testid="input-password"
+                        type={verClave ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="bg-[#F9F8F6] border border-[#E5E3DB] text-[#16213A] rounded-xl pl-4 pr-12 py-3 w-full focus:outline-none focus:ring-2 focus:ring-[#13294B]/20 focus:border-[#13294B] transition-all"
+                        placeholder="••••••••"
+                      />
+                      <button
+                        type="button"
+                        data-testid="ver-clave"
+                        onClick={() => setVerClave(!verClave)}
+                        aria-label={verClave ? 'Ocultar contraseña' : 'Ver contraseña'}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 p-3 text-[#5B6B84]"
+                      >
+                        {verClave ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      </button>
+                    </div>
                   </div>
                 </>
               )}

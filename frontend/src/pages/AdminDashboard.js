@@ -20,8 +20,7 @@ import ExportModal from '../components/ExportModal';
 import { formatCOP, formatPct } from '../utils/format';
 import EstadoBadge from '../components/EstadoBadge';
 import { Sello } from '../components/Marca';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from '../utils/api';
 
 // Grupo de cada participante en la lista (para filtrar, ordenar y colorear)
 const grupoDe = (p) => {
@@ -84,6 +83,7 @@ const AdminDashboard = () => {
   const [filtro, setFiltro] = useState('todos');
   const [orden, setOrden] = useState('estado');
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState(false);
   const [showCreateParticipant, setShowCreateParticipant] = useState(false);
   const [showCreatePayment, setShowCreatePayment] = useState(false);
   const [showCreateStaff, setShowCreateStaff] = useState(false);
@@ -130,8 +130,10 @@ const AdminDashboard = () => {
       ]);
       setStats(statsRes.data);
       setParticipants(participantsRes.data);
+      setErrorCarga(false);
     } catch (error) {
       console.error('Error loading data:', error);
+      setErrorCarga(true);
     } finally {
       setLoading(false);
     }
@@ -180,6 +182,19 @@ const AdminDashboard = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F9F8F6]">
         <div className="text-lg font-medium text-[#5B6B84]">Cargando...</div>
+      </div>
+    );
+  }
+
+  // Sin datos no se muestra el panel en 0: parecería que se borró todo
+  if (!stats) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F9F8F6] p-6">
+        <div data-testid="error-carga" className="bg-white border border-[#E5E3DB] rounded-2xl p-6 max-w-sm text-center">
+          <p className="font-bold text-[#16213A] mb-2">No se pudieron cargar los datos</p>
+          <p className="text-sm text-[#5B6B84] mb-4">Tu información está guardada. Revisa tu internet e intenta de nuevo.</p>
+          <button onClick={() => { loadCiclos(); loadData(); }} className="bg-[#13294B] text-white rounded-xl px-6 py-3 font-bold">Reintentar</button>
+        </div>
       </div>
     );
   }
@@ -246,15 +261,16 @@ const AdminDashboard = () => {
                 <button data-testid="menu-export" onClick={() => { setShowExport(true); setShowMenu(false); }} className={itemMenu}>
                   <FileSpreadsheet className="w-4 h-4" /> Exportar a PDF
                 </button>
+                <div className="border-t border-[#E5E3DB] my-1" />
+                <button data-testid="menu-configuration" onClick={() => { setShowConfig(true); setShowMenu(false); }} className={itemMenu}>
+                  <Settings className="w-4 h-4" /> Tasa y ciclo {anio}
+                </button>
+                <button data-testid="menu-nuevo-ciclo" onClick={() => { setShowConfig('nuevo'); setShowMenu(false); }} className={itemMenu}>
+                  <CalendarPlus className="w-4 h-4" /> Iniciar nuevo ciclo
+                </button>
+                {/* Solo el administrador: manejo del staff y auditoría */}
                 {esAdmin && (
                   <>
-                    <div className="border-t border-[#E5E3DB] my-1" />
-                    <button data-testid="menu-configuration" onClick={() => { setShowConfig(true); setShowMenu(false); }} className={itemMenu}>
-                      <Settings className="w-4 h-4" /> Tasa y ciclo {anio}
-                    </button>
-                    <button data-testid="menu-nuevo-ciclo" onClick={() => { setShowConfig('nuevo'); setShowMenu(false); }} className={itemMenu}>
-                      <CalendarPlus className="w-4 h-4" /> Iniciar nuevo ciclo
-                    </button>
                     <button data-testid="menu-manage-staff" onClick={() => { setShowStaffManagement(true); setShowMenu(false); }} className={itemMenu}>
                       <Users className="w-4 h-4" /> Gestionar Staff
                     </button>
@@ -267,6 +283,13 @@ const AdminDashboard = () => {
             )}
           </div>
         </div>
+
+        {errorCarga && (
+          <div data-testid="aviso-error-carga" className="bg-[#FBEAE9] border border-[#9C3838]/40 text-[#9C3838] rounded-2xl px-4 py-3 mb-6 text-sm flex flex-wrap items-center justify-between gap-2">
+            <span>No se pudo actualizar: las cifras que ves pueden no estar al día.</span>
+            <button onClick={loadData} className="font-bold underline">Reintentar</button>
+          </div>
+        )}
 
         {viendoAnterior && (
           <div data-testid="aviso-anio-anterior" className="bg-[#FBF3E0] border border-[#8A6A1F]/40 rounded-2xl px-4 py-3 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">

@@ -3,8 +3,7 @@ import axios from 'axios';
 import { X } from 'lucide-react';
 import { formatCOP, toInputDate } from '../utils/format';
 import { useAuth } from '../contexts/AuthContext';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from '../utils/api';
 
 const CreatePaymentModal = ({ onClose, onSuccess, participants, participanteInicial = '', anio }) => {
   const { user } = useAuth();

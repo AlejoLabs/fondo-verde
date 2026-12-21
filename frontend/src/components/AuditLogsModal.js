@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { X, ScrollText } from 'lucide-react';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+import { API } from '../utils/api';
 
 const ACTION_LABELS = {
   create: { label: 'Creó', color: 'bg-[#E9EEF6] text-[#24508A]' },
